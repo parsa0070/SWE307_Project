@@ -47,6 +47,41 @@ def create_app(config_class=Config):
 
     app.register_blueprint(auth_bp)
 
+    # Register product routes
+    from app.routes.product_routes import product_bp
+
+    app.register_blueprint(product_bp)
+
+    # Register category routes
+    from app.routes.category_routes import category_bp
+
+    app.register_blueprint(category_bp)
+
+    # Register supplier routes
+    from app.routes.supplier_routes import supplier_bp
+
+    app.register_blueprint(supplier_bp)
+
+    # Register stock routes
+    from app.routes.stock_routes import stock_bp
+
+    app.register_blueprint(stock_bp)
+
+    # Register low-stock alert routes
+    from app.routes.alert_routes import alert_bp
+
+    app.register_blueprint(alert_bp)
+
+    # Register purchase order routes
+    from app.routes.order_routes import order_bp
+
+    app.register_blueprint(order_bp)
+
+    # Register report routes
+    from app.routes.report_routes import report_bp
+
+    app.register_blueprint(report_bp)
+
     @app.route("/", methods=["GET"])
     def index():
 
