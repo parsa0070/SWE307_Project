@@ -5,7 +5,7 @@ from flask import Flask, jsonify
 from sqlalchemy import event
 
 from config import Config
-from app.extensions import db, login_manager
+from app.extensions import db
 
 
 def create_app(config_class=Config):
@@ -16,25 +16,40 @@ def create_app(config_class=Config):
 
     os.makedirs(app.instance_path, exist_ok=True)
 
+    # Initialize database
     db.init_app(app)
-    login_manager.init_app(app)
 
+    # Register database models
     from app import models
+
+    # Initialize authentication
+    from app.auth import init_auth
+
+    init_auth(app)
 
     with app.app_context():
 
-        if db.engine.dialect.name == "sqlite":
+        # Enable SQLite foreign key enforcement
+        @event.listens_for(db.engine, "connect")
+        def enable_foreign_keys(
+            dbapi_connection, connection_record
+        ):
 
-            @event.listens_for(db.engine, "connect")
-            def enable_foreign_keys(connection, connection_record):
-                cursor = connection.cursor()
-                cursor.execute("PRAGMA foreign_keys=ON")
-                cursor.close()
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
 
+        # Create database tables
         db.create_all()
 
+    # Register authentication routes
+    from app.routes.auth_routes import auth_bp
+
+    app.register_blueprint(auth_bp)
+
     @app.route("/", methods=["GET"])
-    def home():
+    def index():
+
         return jsonify({
             "app": "StockSense",
             "status": "running"
@@ -42,6 +57,7 @@ def create_app(config_class=Config):
 
     @app.route("/health", methods=["GET"])
     def health():
+
         return jsonify({
             "status": "ok"
         })
