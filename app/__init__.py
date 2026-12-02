@@ -82,6 +82,11 @@ def create_app(config_class=Config):
 
     app.register_blueprint(report_bp)
 
+    # Register HTML user interface routes
+    from app.routes.ui import ui_bp
+
+    app.register_blueprint(ui_bp)
+
     @app.route("/", methods=["GET"])
     def index():
 
