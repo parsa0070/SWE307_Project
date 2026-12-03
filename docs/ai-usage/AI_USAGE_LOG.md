@@ -13,7 +13,7 @@ Rules: say which tool, what it was used for, and which student checked the resul
 | 5.5 Software Process Model and Project Management |   |   |   |   |
 | 5.6 Analysis Models |   |   |   |   |
 | 5.7 Software Design |  Yes  |  Claude |  Generated starting code for the UML diagrams and suggested design patterns; I edited and finalized them |  Parsa Payamehr |
-| 5.8 Technical Architecture — backend implementation explanation | Yes | ChatGPT | Assistance explaining the implemented layered backend architecture, repositories, services and transaction management for documentation. | Parsa Khaleghirad |
+| 5.8 Technical Architecture  | Yes | Claude | Suggested the layers, stack and API table, and generated starting diagrams; I checked and finalized them | Parsa Payamehr |
 | 5.9 Alternative Approaches |   |   |   |   |
 | 5.10 Feasibility Analysis |   |   |   |   |
 | 5.11 Value and Benefit Analysis |   |   |   |   |
