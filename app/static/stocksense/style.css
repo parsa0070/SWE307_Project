@@ -95,3 +95,22 @@ table th:nth-child(5),
 table td:nth-child(5) {
     text-align: center;
 }
+/* Product table alignment and spacing */
+table th:nth-child(n+5),
+table td:nth-child(n+5) {
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Keep product action buttons together */
+table td:last-child {
+    white-space: nowrap;
+}
+
+/* Consistent table cell spacing */
+table th,
+table td {
+    padding: 12px 8px;
+    vertical-align: middle;
+}

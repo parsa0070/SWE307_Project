@@ -93,12 +93,73 @@ async function getList(url) {
   return data;
 }
 
+async function productsView(role, current) {
+  const [categories, suppliers] = await Promise.all([getList('/categories'), getList('/suppliers')]);
+  const admin = role === 'admin';
+  const search = h('input', {type:'search', placeholder:'Search name or SKU', 'aria-label':'Search products'});
+  const message = h('div', {role:'status', hidden:true});
+  const tableArea = h('div', {class:'card', style:'overflow-x:auto'});
+  const editor = h('div', {class:'card', hidden:true});
+  let requestId = 0;
+  function notify(text, bad=false) { message.className = bad?'msg error':'msg'; message.textContent=text; message.hidden=false; }
+  const labelFor = (list,id) => list.find(x=>x.id===id)?.name || String(id);
+  async function refresh() {
+    const id = ++requestId;
+    tableArea.replaceChildren(h('p',{role:'status'},'Loading products...'));
+    try {
+      const products = await getList('/products?search='+encodeURIComponent(search.value.trim()));
+      if (!current() || id!==requestId) return;
+      const headings=['SKU','Product','Category','Supplier','Unit price','Quantity','Reorder level','Status'];
+      if(admin) headings.push('Actions');
+      const rows=products.map(p=>h('tr',{},
+        h('td',{},p.sku),h('td',{},p.name),h('td',{},labelFor(categories,p.category_id)),
+        h('td',{},labelFor(suppliers,p.supplier_id)),h('td',{},Number(p.unit_price).toFixed(2)),
+        h('td',{},p.quantity),h('td',{},p.reorder_level),
+        h('td',{},h('span',{class:p.low_stock?'badge bad':'badge'},p.quantity===0?'Out of stock':p.low_stock?'Low stock':'In stock')),
+        admin?h('td',{},h('button',{class:'btn',onclick:()=>openEditor(p)},'Edit'),' ',h('button',{class:'btn',onclick:async e=>{
+          if(!confirm(`Delete ${p.name}?`))return;
+          e.currentTarget.disabled=true;
+          try{await api('DELETE','/products/'+p.id);if(current()){notify('Product deleted.');await refresh();}}
+          catch(err){handleError(err);} finally{if(current()) e.target.disabled=false;}
+        }},'Delete')):null));
+      tableArea.replaceChildren(h('p',{class:'muted'},`${products.length} products`), products.length?h('table',{},h('thead',{},h('tr',{},headings.map(x=>h('th',{scope:'col'},x)))),h('tbody',{},rows)):h('p',{},'No matching products.'));
+    }catch(err){if(current()&&id===requestId){tableArea.replaceChildren(h('p',{},'Unable to load products.'));handleError(err);}}
+  }
+  function handleError(err){if(!current())return;if(err.status===401){user=null;view='dashboard';render('Session expired. Please log in again.');}else notify(err.message,true);}
+  function openEditor(p=null){
+    if(!admin)return;
+    const field=(name,type,value,extra={})=>h('input',{name,type,value,required:true,...extra});
+    const select=(name,list,value)=>{const el=h('select',{name,required:true},h('option',{value:''},'Select...'),list.map(x=>h('option',{value:x.id},x.name)));el.value=value??'';return el;};
+    const name=field('name','text',p?.name??'');const sku=field('sku','text',p?.sku??'');
+    const category=select('category_id',categories,p?.category_id);const supplier=select('supplier_id',suppliers,p?.supplier_id);
+    const price=field('unit_price','number',p?.unit_price??'',{min:0,max:99999999.99,step:'0.01'});
+    const quantity=field('quantity','number',p?.quantity??0,{min:0,step:1,disabled:!!p});
+    const reorder=field('reorder_level','number',p?.reorder_level??0,{min:0,step:1});
+    const submit=h('button',{type:'submit',class:'btn primary'},'Save product');
+    const localError=h('div',{class:'msg error',role:'alert',hidden:true});
+    const wrap=(label,input)=>h('label',{style:'display:block;margin:8px 0'},label,input);
+    const form=h('form',{onsubmit:async e=>{e.preventDefault();submit.disabled=true;localError.hidden=true;
+      const body={name:name.value.trim(),sku:sku.value.trim(),category_id:Number(category.value),supplier_id:Number(supplier.value),unit_price:Number(price.value),reorder_level:Number(reorder.value)};
+      if(!p)body.quantity=Number(quantity.value);
+      try{await api(p?'PUT':'POST',p?'/products/'+p.id:'/products',body);if(current()){editor.hidden=true;notify(p?'Product updated.':'Product created.');await refresh();}}
+      catch(err){if(err.status===401)handleError(err);else{localError.textContent=err.message;localError.hidden=false;}}
+      finally{submit.disabled=false;}
+    }},wrap('Product name',name),wrap('SKU',sku),wrap('Category',category),wrap('Supplier',supplier),wrap('Unit price',price),wrap(p?'Quantity (use stock operations to change)':'Initial quantity',quantity),wrap('Reorder level',reorder),localError,submit,' ',h('button',{class:'btn',type:'button',onclick:()=>{editor.hidden=true;}},'Cancel'));
+    editor.replaceChildren(h('h2',{},p?'Edit product':'Add product'),form);editor.hidden=false;editor.scrollIntoView({block:'nearest'});
+  }
+  const searchForm=h('form',{class:'row',onsubmit:e=>{e.preventDefault();refresh();}},search,h('button',{class:'btn',type:'submit'},'Search'),h('button',{class:'btn',type:'button',onclick:()=>{search.value='';refresh();}},'Clear'));
+  const result=h('div',{},h('div',{class:'row between'},h('h1',{},'Products'),admin?h('button',{class:'btn primary',onclick:()=>openEditor()},'Add product'):null),h('p',{class:'muted'},admin?'Manage inventory products.':'View and search inventory products.'),searchForm,message,editor,tableArea);
+  await refresh();return result;
+}
+
 async function loadView(main, activeView, role, ticket) {
   const current = () => ticket === generation;
   const refresh = () => render();
   try {
     let content;
-    if (activeView === 'alerts') {
+    if (activeView === 'products') {
+      content = await productsView(role, current);
+    } else if (activeView === 'alerts') {
       const alerts = await getList('/alerts/low-stock');
       content = h('div', {},
         h('div', { class: 'row between' }, h('h1', {}, 'Low-stock alerts'),
@@ -170,7 +231,7 @@ function render(message = '') {
     }
   } }, 'Log out');
   const nav = h('nav', { 'aria-label': 'Main navigation' },
-    [['dashboard', 'Dashboard'], ['alerts', 'Alerts']].map(([id, label]) =>
+    [['dashboard', 'Dashboard'], ['products', 'Products'], ['alerts', 'Alerts']].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
         onclick: () => { view = id; render(); } }, label)));
