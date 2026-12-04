@@ -319,6 +319,38 @@ async function ordersView(role, current) {
   await refresh();return result;
 }
 
+async function reportView(role) {
+  if (role !== 'admin') return h('p', {}, 'Administrator permission required.');
+  const report = await api('GET', '/reports/stock');
+  const money = n => Number(n).toFixed(2);
+  const date = s => s ? String(s).replace('T', ' ').split('.')[0] : '—';
+  const products = report.products;
+  const productName = id => products.find(p => p.id === id)?.name || `Product #${id}`;
+  const table = (headings, rows) => h('div', {class:'card',style:'overflow-x:auto'},
+    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, headings.map(x => h('th',{scope:'col'},x)))),
+      h('tbody', {}, rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))) : h('p', {}, 'No records available.'));
+  const cards = [stat(report.total_products,'Products'),stat(report.total_units,'Total units'),
+    stat(money(report.inventory_value),'Inventory value'),stat(report.low_stock_count,'Low stock (includes out of stock)',report.low_stock_count?'bad':''),
+    stat(report.out_of_stock_count,'Out of stock',report.out_of_stock_count?'bad':''),stat(report.total_movements,'Stock movements'),
+    stat(report.total_stock_in,'Units received (IN)'),stat(report.total_stock_out,'Units removed (OUT)'),stat(report.total_orders,'Purchase orders')];
+  const gridStyle = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px';
+  const movementFilter = h('select', {'aria-label':'Filter stock movements'}, h('option',{value:''},'All movements'),h('option',{value:'IN'},'Stock in'),h('option',{value:'OUT'},'Stock out'));
+  const movementArea = h('div',{});
+  function showMovements(){
+    const rows = report.movements.filter(m=>!movementFilter.value||m.type===movementFilter.value);
+    movementArea.replaceChildren(h('p',{class:'muted'},`${rows.length} stock movements`),table(['ID','Product','Type','Quantity','User ID','Created'],rows.map(m=>[m.id,productName(m.product_id),h('span',{class:m.type==='OUT'?'badge bad':'badge'},m.type),m.quantity,m.user_id,date(m.created_at)])));
+  }
+  movementFilter.addEventListener('change',showMovements);showMovements();
+  return h('div',{},h('div',{class:'row between'},h('h1',{},'Stock report'),h('button',{class:'btn',onclick:()=>render()},'Refresh')),
+    h('p',{class:'muted'},'Inventory valuation, stock movements and purchase order history. Read-only report from the Flask backend.'),
+    h('div',{style:gridStyle},cards),h('p',{class:'muted'},'Inventory value = current quantity × product unit price. Stock movement totals reflect recorded transactions, not opening stock.'),
+    h('h2',{},'Orders by status'),h('div',{style:gridStyle},['Draft','Sent','Received','Cancelled'].map(s=>stat(report.order_summary[s],s))),
+    h('h2',{},'Low-stock products'),alertsCard(report.low_stock_products),
+    h('h2',{},'Inventory valuation'),table(['SKU','Product','Quantity','Unit price','Stock value'],products.map(p=>[p.sku,p.name,p.quantity,money(p.unit_price),money(p.quantity*p.unit_price)])),
+    h('div',{class:'row between'},h('h2',{},'Stock movement history'),movementFilter),movementArea,
+    h('h2',{},'Purchase order history'),table(['ID','Supplier ID','Status','Items','Total','Created','Received'],report.orders.map(o=>[o.id,o.supplier_id,o.status,o.items.length,money(o.total),date(o.created_at),date(o.received_at)])));
+}
+
 async function loadView(main, activeView, role, ticket) {
   const current = () => ticket === generation;
   const refresh = () => render();
@@ -328,6 +360,8 @@ async function loadView(main, activeView, role, ticket) {
       content = await productsView(role, current);
     } else if (activeView === 'stock') {
       content = await stockView(current);
+    } else if (activeView === 'report') {
+      content = await reportView(role);
     } else if (activeView === 'orders') {
       content = await ordersView(role, current);
     } else if (activeView === 'catalog') {
@@ -404,7 +438,7 @@ function render(message = '') {
     }
   } }, 'Log out');
   const nav = h('nav', { 'aria-label': 'Main navigation' },
-    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers'], ...(user.role === 'admin' ? [['orders', 'Orders']] : [])].map(([id, label]) =>
+    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers'], ...(user.role === 'admin' ? [['orders', 'Orders'], ['report', 'Reports']] : [])].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
         onclick: () => { view = id; render(); } }, label)));
