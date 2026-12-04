@@ -794,3 +794,40 @@ reception have not been fully verified.
 
 Passing the automated tests does not establish
 complete code coverage or production readiness.
+## Delete Supplier
+
+DELETE /suppliers/{supplier_id}
+
+Required role: Administrator
+
+Deletes an unused supplier.
+
+Deletion is prohibited if the supplier is associated
+with existing products or purchase order history.
+
+Response codes:
+
+- 200: Supplier deleted successfully.
+- 400: Supplier has existing dependencies.
+- 401: Authentication required.
+- 403: Administrator permission required.
+- 404: Supplier not found.
+
+## Delete Category
+
+DELETE /categories/{category_id}
+
+Required role: Administrator
+
+Deletes an unused product category.
+
+Deletion is prohibited if the category contains
+existing products.
+
+Response codes:
+
+- 200: Category deleted successfully.
+- 400: Category has existing dependencies.
+- 401: Authentication required.
+- 403: Administrator permission required.
+- 404: Category not found.

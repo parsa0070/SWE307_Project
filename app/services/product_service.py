@@ -290,3 +290,49 @@ class ProductService:
             CatalogRepository.saveSupplier(supplier)
 
         return supplier
+
+
+    # Supplier and category deletion
+
+    @staticmethod
+    def deleteCategory(category_id):
+
+        with Transaction.atomic():
+
+            category = CatalogRepository.findCategoryById(
+                category_id
+            )
+
+            if category is None:
+                raise LookupError("Category not found.")
+
+            if CatalogRepository.categoryHasProducts(category_id):
+                raise ValueError(
+                    "Cannot delete a category containing products."
+                )
+
+            CatalogRepository.deleteCategory(category)
+
+    @staticmethod
+    def deleteSupplier(supplier_id):
+
+        with Transaction.atomic():
+
+            supplier = CatalogRepository.findSupplierById(
+                supplier_id
+            )
+
+            if supplier is None:
+                raise LookupError("Supplier not found.")
+
+            if CatalogRepository.supplierHasProducts(supplier_id):
+                raise ValueError(
+                    "Cannot delete a supplier associated with products."
+                )
+
+            if CatalogRepository.supplierHasOrders(supplier_id):
+                raise ValueError(
+                    "Cannot delete a supplier with purchase order history."
+                )
+
+            CatalogRepository.deleteSupplier(supplier)

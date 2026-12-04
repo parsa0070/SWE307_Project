@@ -189,6 +189,63 @@ async function stockView(current) {
   return h('div',{},h('div',{class:'row between'},h('h1',{},'Stock management'),h('button',{class:'btn',onclick:()=>render()},'Refresh')),h('p',{class:'muted'},'Record sales and deliveries. Stock quantities and alerts are updated by the Flask backend.'),message,h('div',{class:'card'},products.length?form:h('p',{},'No products available.')));
 }
 
+async function catalogView(role, current) {
+  const admin = role === 'admin';
+  const message = h('div',{role:'status',hidden:true});
+  const lists = h('div',{});
+  function notify(text,bad=false){if(!current())return;message.className=bad?'msg error':'msg';message.textContent=text;message.hidden=false;}
+  function fail(err){if(!current())return;if(err.status===401){user=null;view='dashboard';render('Session expired. Please log in again.');}else notify(err.message,true);}
+  function table(headings,rows){return rows.length?h('table',{},h('thead',{},h('tr',{},headings.map(x=>h('th',{scope:'col'},x)))),h('tbody',{},rows.map(row=>h('tr',{},row.map(x=>h('td',{},x??'—')))))):h('p',{},'No records available.');}
+  function deleteButton(record, supplier){
+    const label = supplier ? 'supplier' : 'category';
+    const button = h('button', {class:'btn', type:'button', style:'color:#ff8787'}, 'Delete');
+    button.addEventListener('click', async () => {
+      if (!admin || !current() || !confirm(`Delete ${label} "${record.name}"?`)) return;
+      button.disabled = true;
+      message.hidden = true;
+      try {
+        await api('DELETE', (supplier ? '/suppliers/' : '/categories/') + record.id);
+        if (!current()) return;
+        notify(supplier ? 'Supplier deleted successfully.' : 'Category deleted successfully.');
+        await refresh();
+      } catch (err) { fail(err); }
+      finally { button.disabled = false; }
+    });
+    return button;
+  }
+  async function refresh(){
+    const [categories,suppliers]=await Promise.all([getList('/categories'),getList('/suppliers')]);
+    if(!current())return;
+    const supplierHeadings=['ID','Supplier','Email','Phone'];
+    const categoryHeadings=['ID','Category'];
+    if(admin){supplierHeadings.push('Actions');categoryHeadings.push('Actions');}
+    const supplierRows=suppliers.map(s=>[s.id,s.name,s.email||'—',s.phone||'—',...(admin?[deleteButton(s,true)]:[])]);
+    const categoryRows=categories.map(c=>[c.id,c.name,...(admin?[deleteButton(c,false)]:[])]);
+    lists.replaceChildren(
+      h('h2',{},'Suppliers'),h('div',{class:'card',style:'overflow-x:auto'},h('p',{class:'muted'},`${suppliers.length} suppliers`),table(supplierHeadings,supplierRows)),
+      h('h2',{},'Categories'),h('div',{class:'card',style:'overflow-x:auto'},h('p',{class:'muted'},`${categories.length} categories`),table(categoryHeadings,categoryRows)));
+  }
+  function createForm(supplier){
+    const name=h('input',{required:true,type:'text',maxlength:100,style:'width:100%;box-sizing:border-box'});
+    const email=h('input',{type:'email',maxlength:120,style:'width:100%;box-sizing:border-box'});
+    const phone=h('input',{type:'tel',maxlength:30,style:'width:100%;box-sizing:border-box'});
+    const submit=h('button',{class:'btn primary',type:'submit'},supplier?'Add supplier':'Add category');
+    const wrap=(label,input)=>h('label',{style:'display:block;margin:8px 0'},label,input);
+    const form=h('form',{onsubmit:async e=>{
+      e.preventDefault();message.hidden=true;
+      const body={name:name.value.trim()};
+      if(!body.name){notify('Name is required.',true);return;}
+      if(supplier){body.email=email.value.trim()||null;body.phone=phone.value.trim()||null;}
+      submit.disabled=true;
+      try{await api('POST',supplier?'/suppliers':'/categories',body);if(!current())return;form.reset();notify(supplier?'Supplier created.':'Category created.');await refresh();}
+      catch(err){fail(err);}finally{submit.disabled=false;}
+    }},wrap(supplier?'Supplier name':'Category name',name),supplier?wrap('Email (optional)',email):null,supplier?wrap('Phone (optional)',phone):null,h('div',{style:'margin-top:16px'},submit));
+    return h('div',{class:'card'},h('h2',{},supplier?'New supplier':'New category'),form);
+  }
+  const result=h('div',{},h('div',{class:'row between'},h('h1',{},'Suppliers and categories'),h('button',{class:'btn',onclick:()=>render()},'Refresh')),h('p',{class:'muted'},admin?'Manage suppliers and product categories.':'View suppliers and product categories.'),message,admin?h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 320px),1fr));gap:16px;align-items:start'},createForm(true),createForm(false)):null,lists);
+  await refresh();return result;
+}
+
 async function loadView(main, activeView, role, ticket) {
   const current = () => ticket === generation;
   const refresh = () => render();
@@ -198,6 +255,8 @@ async function loadView(main, activeView, role, ticket) {
       content = await productsView(role, current);
     } else if (activeView === 'stock') {
       content = await stockView(current);
+    } else if (activeView === 'catalog') {
+      content = await catalogView(role, current);
     } else if (activeView === 'alerts') {
       const alerts = await getList('/alerts/low-stock');
       content = h('div', {},
@@ -270,7 +329,7 @@ function render(message = '') {
     }
   } }, 'Log out');
   const nav = h('nav', { 'aria-label': 'Main navigation' },
-    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts']].map(([id, label]) =>
+    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers']].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
         onclick: () => { view = id; render(); } }, label)));
