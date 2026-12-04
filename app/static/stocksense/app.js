@@ -152,6 +152,43 @@ async function productsView(role, current) {
   await refresh();return result;
 }
 
+async function stockView(current) {
+  const products = await getList('/products');
+  const product = h('select', {required:true, id:'stock-product'}, h('option',{value:''},'Select a product'), products.map(p=>h('option',{value:p.id},`${p.sku} — ${p.name}`)));
+  const kind = h('select',{id:'stock-kind',required:true}, h('option',{value:'out'},'Sale (stock out)'),h('option',{value:'in'},'Delivery (stock in)'));
+  const quantity = h('input',{id:'stock-quantity',type:'number',min:1,step:1,required:true});
+  const info = h('p',{class:'muted',role:'status'},'Select a product to view its current stock.');
+  const message = h('div',{role:'status',hidden:true});
+  const submit = h('button',{class:'btn primary',type:'submit',disabled:!products.length},'Record movement');
+  function showStock(){
+    const p=products.find(x=>String(x.id)===product.value);
+    info.textContent=p?`Current quantity: ${p.quantity} | Reorder level: ${p.reorder_level} | ${p.quantity===0?'Out of stock':p.low_stock?'Low stock':'In stock'}`:'Select a product to view its current stock.';
+  }
+  product.addEventListener('change',showStock);
+  function notify(text,bad=false){message.className=bad?'msg error':'msg';message.textContent=text;message.hidden=false;}
+  const form=h('form',{onsubmit:async e=>{
+    e.preventDefault();
+    const p=products.find(x=>String(x.id)===product.value);
+    const amount=Number(quantity.value);
+    if(!p||!Number.isSafeInteger(amount)||amount<1){notify('Select a product and enter a positive whole number.',true);return;}
+    const direction=kind.value;
+    if(!['in','out'].includes(direction))return;
+    submit.disabled=true;product.disabled=true;kind.disabled=true;quantity.disabled=true;message.hidden=true;
+    try{
+      const result=await api('POST','/stock/'+direction,{product_id:p.id,quantity:amount});
+      if(!current())return;
+      p.quantity=result.new_quantity;p.low_stock=result.low_stock;
+      showStock();quantity.value='';
+      notify(`${direction==='in'?'Delivery':'Sale'} recorded. New quantity: ${result.new_quantity}. ${result.low_stock?'Low-stock warning: product is at or below its reorder level.':'Product is above its reorder level.'}`);
+    }catch(err){
+      if(!current())return;
+      if(err.status===401){user=null;view='dashboard';render('Session expired. Please log in again.');}
+      else notify(err.message,true);
+    }finally{submit.disabled=false;product.disabled=false;kind.disabled=false;quantity.disabled=false;}
+  }},h('label',{for:'stock-product'},'Product'),product,info,h('label',{for:'stock-kind'},'Movement type'),kind,h('label',{for:'stock-quantity'},'Quantity'),quantity,h('div',{style:'margin-top:16px'},submit));
+  return h('div',{},h('div',{class:'row between'},h('h1',{},'Stock management'),h('button',{class:'btn',onclick:()=>render()},'Refresh')),h('p',{class:'muted'},'Record sales and deliveries. Stock quantities and alerts are updated by the Flask backend.'),message,h('div',{class:'card'},products.length?form:h('p',{},'No products available.')));
+}
+
 async function loadView(main, activeView, role, ticket) {
   const current = () => ticket === generation;
   const refresh = () => render();
@@ -159,6 +196,8 @@ async function loadView(main, activeView, role, ticket) {
     let content;
     if (activeView === 'products') {
       content = await productsView(role, current);
+    } else if (activeView === 'stock') {
+      content = await stockView(current);
     } else if (activeView === 'alerts') {
       const alerts = await getList('/alerts/low-stock');
       content = h('div', {},
@@ -231,7 +270,7 @@ function render(message = '') {
     }
   } }, 'Log out');
   const nav = h('nav', { 'aria-label': 'Main navigation' },
-    [['dashboard', 'Dashboard'], ['products', 'Products'], ['alerts', 'Alerts']].map(([id, label]) =>
+    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts']].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
         onclick: () => { view = id; render(); } }, label)));
