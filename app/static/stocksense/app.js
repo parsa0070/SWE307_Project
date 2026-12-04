@@ -246,6 +246,79 @@ async function catalogView(role, current) {
   await refresh();return result;
 }
 
+async function ordersView(role, current) {
+  if (role !== 'admin') return h('p', {}, 'Administrator permission required.');
+  const [suppliers, products] = await Promise.all([getList('/suppliers'), getList('/products')]);
+  const message = h('div', {role:'status', hidden:true});
+  const list = h('div', {class:'card', style:'overflow-x:auto'});
+  const detail = h('div', {class:'card', hidden:true});
+  const editor = h('div', {class:'card', hidden:true});
+  let busy = false, selected = null, orders = [];
+  const money = n => Number(n).toFixed(2);
+  const supplierName = id => suppliers.find(s=>s.id===id)?.name || `Supplier #${id}`;
+  const productName = id => products.find(p=>p.id===id)?.name || `Product #${id}`;
+  const table = (headings,rows) => h('table', {}, h('thead', {}, h('tr', {}, headings.map(x=>h('th',{scope:'col'},x)))), h('tbody',{},rows.map(r=>h('tr',{},r.map(x=>h('td',{},x))))));
+  function notify(text,bad=false){if(current()){message.className=bad?'msg error':'msg';message.textContent=text;message.hidden=false;}}
+  function fail(err){if(!current())return;if(err.status===401){user=null;view='dashboard';render('Session expired. Please log in again.');}else notify(err.message,true);}
+  function action(label,fn,style=''){return h('button',{class:'btn',type:'button',style,onclick:fn},label);}
+  async function transition(order, verb){
+    if(busy||!current())return;
+    if(!confirm(`${verb} order #${order.id}?${verb==='Receive'?' This will increase inventory quantities.':''}`))return;
+    busy=true;message.hidden=true;
+    try{
+      const updated=verb==='Receive'?await api('POST',`/orders/${order.id}/receive`):await api('PUT',`/orders/${order.id}/status`,{status:verb==='Send'?'Sent':'Cancelled'});
+      if(!current())return;
+      selected=updated.id;
+      notify(`Order #${updated.id} is now ${updated.status}.${updated.status==='Received'?' Inventory replenished.':''}`);
+      await refresh();
+    }catch(err){fail(err);}finally{busy=false;}
+  }
+  function controls(o){return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},action('View',()=>{if(!busy){selected=o.id;showDetail(o);detail.scrollIntoView({block:'nearest'});}}),o.status==='Draft'?action('Send',()=>transition(o,'Send')):null,o.status==='Sent'?action('Receive',()=>transition(o,'Receive')):null,['Draft','Sent'].includes(o.status)?action('Cancel order',()=>transition(o,'Cancel'),'color:#ff8787'):null);}
+  function showDetail(o){
+    detail.hidden=false;
+    detail.replaceChildren(h('div',{class:'row between'},h('h2',{},`Order #${o.id}`),action('Close',()=>{selected=null;detail.hidden=true;})),h('p',{},`Supplier: ${supplierName(o.supplier_id)} | Status: ${o.status}`),h('p',{class:'muted'},`Created: ${o.created_at||'—'} | Received: ${o.received_at||'—'}`),table(['Product','Quantity','Unit cost','Subtotal'],o.items.map(i=>[productName(i.product_id),i.quantity,money(i.unit_cost),money(i.subtotal)])),h('p',{},`Total: ${money(o.total)}`));
+  }
+  async function refresh(){
+    orders=await getList('/orders');if(!current())return;
+    list.replaceChildren(h('p',{class:'muted'},`${orders.length} purchase orders`),orders.length?table(['ID','Supplier','Status','Items','Total','Created','Actions'],orders.map(o=>[o.id,supplierName(o.supplier_id),h('span',{class:o.status==='Cancelled'?'badge bad':'badge'},o.status),o.items.length,money(o.total),o.created_at||'—',controls(o)])):h('p',{},'No purchase orders yet.'));
+    const order=orders.find(o=>o.id===selected);if(order)showDetail(order);else detail.hidden=true;
+  }
+  function openEditor(){
+    if(busy)return;
+    const supplier=h('select',{required:true,style:'width:100%'},h('option',{value:''},'Select supplier'),suppliers.map(s=>h('option',{value:s.id},s.name)));
+    const items=h('div',{}), total=h('p',{},'Estimated total: 0.00');
+    const rows=[];
+    const submit=h('button',{class:'btn primary',type:'submit'},'Create draft order');
+    const add=action('Add item',()=>addRow());
+    function recalc(){total.textContent='Estimated total: '+money(rows.reduce((sum,r)=>sum+(Number(r.qty.value)||0)*(Number(r.cost.value)||0),0));}
+    function addRow(){
+      if(busy)return;
+      const available=products.filter(p=>String(p.supplier_id)===supplier.value);
+      if(!available.length){notify('Select a supplier with products first.',true);return;}
+      const product=h('select',{required:true,style:'width:100%'},h('option',{value:''},'Select product'),available.map(p=>h('option',{value:p.id},`${p.sku} — ${p.name}`)));
+      const qty=h('input',{type:'number',min:1,step:1,required:true,value:1,style:'width:100%'});
+      const cost=h('input',{type:'number',min:0,max:99999999.99,step:'0.01',required:true,style:'width:100%'});
+      const row={product,qty,cost};
+      const wrap=(label,input)=>h('label',{style:'display:block;min-width:0'},label,input);
+      row.el=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:end;margin:12px 0'},wrap('Product',product),wrap('Quantity',qty),wrap('Unit cost',cost),action('Remove',()=>{if(busy)return;rows.splice(rows.indexOf(row),1);row.el.remove();recalc();}));
+      qty.addEventListener('input',recalc);cost.addEventListener('input',recalc);
+      rows.push(row);items.append(row.el);recalc();
+    }
+    supplier.addEventListener('change',()=>{rows.length=0;items.replaceChildren();message.hidden=true;addRow();recalc();});
+    const form=h('form',{onsubmit:async e=>{
+      e.preventDefault();if(busy||!current())return;message.hidden=true;
+      const data=rows.map(r=>({product_id:Number(r.product.value),quantity:Number(r.qty.value),unit_cost:Number(r.cost.value)}));
+      if(!supplier.value||!data.length||data.some((x,i)=>!x.product_id||!Number.isSafeInteger(x.quantity)||x.quantity<1||rows[i].cost.value===''||!Number.isFinite(x.unit_cost)||x.unit_cost<0||x.unit_cost>99999999.99)){notify('Select a supplier and enter valid order items.',true);return;}
+      if(new Set(data.map(x=>x.product_id)).size!==data.length){notify('Duplicate product in order.',true);return;}
+      busy=true;const fields=Array.from(form.querySelectorAll('input,select,button'));fields.forEach(el=>el.disabled=true);
+      try{const order=await api('POST','/orders',{supplier_id:Number(supplier.value),items:data});if(!current())return;editor.hidden=true;selected=order.id;notify(`Order #${order.id} created as Draft.`);await refresh();}catch(err){fail(err);}finally{busy=false;fields.forEach(el=>el.disabled=false);}
+    }},h('label',{},'Supplier',supplier),h('p',{class:'muted'},'Choose the supplier, then add products and enter purchase costs.'),items,add,total,submit,' ',action('Close form',()=>{if(!busy)editor.hidden=true;}));
+    editor.replaceChildren(h('h2',{},'New purchase order'),form);editor.hidden=false;editor.scrollIntoView({block:'nearest'});
+  }
+  const result=h('div',{},h('div',{class:'row between'},h('h1',{},'Purchase orders'),h('div',{class:'row'},action('Refresh',()=>{if(!busy)render();}),h('button',{class:'btn primary',type:'button',onclick:openEditor},'New order'))),h('p',{class:'muted'},'Create draft orders, mark them sent, receive deliveries or cancel orders. Stock changes only when received.'),message,editor,list,detail);
+  await refresh();return result;
+}
+
 async function loadView(main, activeView, role, ticket) {
   const current = () => ticket === generation;
   const refresh = () => render();
@@ -255,6 +328,8 @@ async function loadView(main, activeView, role, ticket) {
       content = await productsView(role, current);
     } else if (activeView === 'stock') {
       content = await stockView(current);
+    } else if (activeView === 'orders') {
+      content = await ordersView(role, current);
     } else if (activeView === 'catalog') {
       content = await catalogView(role, current);
     } else if (activeView === 'alerts') {
@@ -329,7 +404,7 @@ function render(message = '') {
     }
   } }, 'Log out');
   const nav = h('nav', { 'aria-label': 'Main navigation' },
-    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers']].map(([id, label]) =>
+    [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers'], ...(user.role === 'admin' ? [['orders', 'Orders']] : [])].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
         onclick: () => { view = id; render(); } }, label)));
