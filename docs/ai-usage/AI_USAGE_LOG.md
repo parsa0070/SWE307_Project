@@ -8,7 +8,7 @@ Rules: say which tool, what it was used for, and which student checked the resul
 |---|---|---|---|---|
 | 5.1 Executive Summary | Yes | Claude, Gemini | Drafting and condensing the summary from the finalized Sections 5.5, 5.10, 5.11 and the verified backend and test results | Enes Küçükşahin |
 | 5.2 Problem Definition, Scope and Stakeholders |   |   |   |   |
-| 5.3 Academic Literature Review |   |   |   |   |
+| 5.3 Academic Literature Review | Yes | Claude | Searching for candidate peer-reviewed sources and market product pricing; cross-checking the draft text against source abstracts and official product pages; editing the draft text | Mert Can Yıldırım |
 | 5.4 Fact-Finding and Requirements Analysis |   |   |   |   |
 | 5.5 Software Process Model and Project Management | Yes | Claude, Gemini | Drafting the process model comparison and WBS; step-by-step FPA, COCOMO and PERT/CPM calculations; Mermaid code for PERT and Gantt; risk matrix | Enes Küçükşahin |
 | 5.6 Analysis Models |   |   |   |   |
@@ -17,9 +17,11 @@ Rules: say which tool, what it was used for, and which student checked the resul
 | 5.9 Alternative Approaches |   |   |   |   |
 | 5.10 Feasibility Analysis | Yes | Gemini, Claude | Drafting the operational, technical, legal (KVKK/VERBİS), schedule and economic feasibility text; checking it against the rubric | Enes Küçükşahin |
 | 5.11 Value and Benefit Analysis | Yes | Gemini, Claude | Structuring the TRY assumptions table, building the 5-year cost–benefit Excel model, checking NPV/ROI/payback calculations and sensitivity analysis | Enes Küçükşahin |
-|| 5.12 Implementation and Testing | Yes | ChatGPT | Assistance with backend development, frontend integration, debugging, technical documentation and verification of 217 passing tests with 100% Python statement coverage. | Parsa Khaleghirad & Umut Serhat Can |
+| 5.12 Implementation and Testing | Yes | ChatGPT | Assistance with backend development, frontend integration, debugging, technical documentation and verification of 217 passing tests with 100% Python statement coverage. | Parsa Khaleghirad & Umut Serhat Can |
 | 5.13 Team Roles and Contribution Matrix — individual backend contribution | Yes | ChatGPT | Assistance summarizing individual backend and testing responsibilities using verified implementation milestones and Git commits. | Parsa Khaleghirad |
 | 5.13 Team Roles and Contribution Matrix — project management and finance contribution | Yes | Claude, Gemini | Formatting the matrix table and pre-filling rows from the team's role assignments | Enes Küçükşahin |
+| 5.15 References | Yes | Claude | Formatting the sources in IEEE style and checking bibliographic details against publisher and library records | Mert Can Yıldırım |
+| Report template (all sections) | Yes | Claude | Generating the report template (headings, tables, caption style) | Mert Can Yıldırım |
 | Software: source code | Yes | ChatGPT | Backend development, database implementation, API development, debugging and GitHub integration. | Parsa Khaleghirad |
 | Software: UI integration | Yes | ChatGPT | Adaptation of Umut's original frontend design to Flask, API integration, responsive styling and role-based access. | Parsa Khaleghirad |
 | Software: tests | Yes | ChatGPT | Automated test generation, edge-case testing, database integrity verification, manual browser testing and coverage analysis (217 tests, 100% Python statement coverage). | Parsa Khaleghirad |
