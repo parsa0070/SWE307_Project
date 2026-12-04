@@ -5,6 +5,11 @@ const root = document.getElementById('app');
 let user = null;
 let view = 'dashboard';
 let generation = 0;
+const routed = root.dataset.routed === 'true';
+const pagePaths = {dashboard:'/ui/dashboard',products:'/ui/products',stock:'/ui/stock',alerts:'/ui/alerts',catalog:'/ui/suppliers',orders:'/ui/orders',report:'/ui/report'};
+function navigate(id) { if(routed) location.assign(pagePaths[id]); else {view=id;render();} }
+const displayDate = value => value ? String(value).replace('T',' ').split('.')[0] : '—';
+
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -51,6 +56,7 @@ function loginView(message = '') {
       const data = await api('POST', '/login', { email: email.value, password: password.value });
       user = data.user;
       if (!user || !['admin', 'staff'].includes(user.role)) throw new Error('Unexpected user response.');
+      if (routed) { location.assign('/ui/dashboard'); return; }
       view = 'dashboard';
       render();
     } catch (e) {
@@ -64,7 +70,7 @@ function loginView(message = '') {
     h('div', { style: 'margin-top:16px' }, submit));
   const card = h('div', { class: 'card auth' }, h('div', { class: 'logo' }, 'S'),
     h('h1', {}, 'StockSense'), h('p', { class: 'muted' }, 'Inventory and order tracking for small businesses'),
-    h('p', { class: 'muted' }, 'Frontend integration preview'), error, form);
+    h('p', { class: 'muted' }, 'Inventory management system'), error, form);
   return h('div', { class: 'auth-wrap' }, card);
 }
 
@@ -273,14 +279,14 @@ async function ordersView(role, current) {
       await refresh();
     }catch(err){fail(err);}finally{busy=false;}
   }
-  function controls(o){return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},action('View',()=>{if(!busy){selected=o.id;showDetail(o);detail.scrollIntoView({block:'nearest'});}}),o.status==='Draft'?action('Send',()=>transition(o,'Send')):null,o.status==='Sent'?action('Receive',()=>transition(o,'Receive')):null,['Draft','Sent'].includes(o.status)?action('Cancel order',()=>transition(o,'Cancel'),'color:#ff8787'):null);}
+  function controls(o){return h('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},action('View',()=>{if(!busy){if(routed){location.assign('/ui/orders/'+o.id);return;}selected=o.id;showDetail(o);detail.scrollIntoView({block:'nearest'});}}),o.status==='Draft'?action('Send',()=>transition(o,'Send')):null,o.status==='Sent'?action('Receive',()=>transition(o,'Receive')):null,['Draft','Sent'].includes(o.status)?action('Cancel order',()=>transition(o,'Cancel'),'color:#ff8787'):null);}
   function showDetail(o){
     detail.hidden=false;
-    detail.replaceChildren(h('div',{class:'row between'},h('h2',{},`Order #${o.id}`),action('Close',()=>{selected=null;detail.hidden=true;})),h('p',{},`Supplier: ${supplierName(o.supplier_id)} | Status: ${o.status}`),h('p',{class:'muted'},`Created: ${o.created_at||'—'} | Received: ${o.received_at||'—'}`),table(['Product','Quantity','Unit cost','Subtotal'],o.items.map(i=>[productName(i.product_id),i.quantity,money(i.unit_cost),money(i.subtotal)])),h('p',{},`Total: ${money(o.total)}`));
+    detail.replaceChildren(h('div',{class:'row between'},h('h2',{},`Order #${o.id}`),action('Close',()=>{if(routed){navigate('orders');return;}selected=null;detail.hidden=true;})),h('p',{},`Supplier: ${supplierName(o.supplier_id)} | Status: ${o.status}`),h('p',{class:'muted'},`Created: ${displayDate(o.created_at)} | Received: ${displayDate(o.received_at)}`),table(['Product','Quantity','Unit cost','Subtotal'],o.items.map(i=>[productName(i.product_id),i.quantity,money(i.unit_cost),money(i.subtotal)])),h('p',{},`Total: ${money(o.total)}`));
   }
   async function refresh(){
     orders=await getList('/orders');if(!current())return;
-    list.replaceChildren(h('p',{class:'muted'},`${orders.length} purchase orders`),orders.length?table(['ID','Supplier','Status','Items','Total','Created','Actions'],orders.map(o=>[o.id,supplierName(o.supplier_id),h('span',{class:o.status==='Cancelled'?'badge bad':'badge'},o.status),o.items.length,money(o.total),o.created_at||'—',controls(o)])):h('p',{},'No purchase orders yet.'));
+    list.replaceChildren(h('p',{class:'muted'},`${orders.length} purchase orders`),orders.length?table(['ID','Supplier','Status','Items','Total','Created','Actions'],orders.map(o=>[o.id,supplierName(o.supplier_id),h('span',{class:o.status==='Cancelled'?'badge bad':'badge'},o.status),o.items.length,money(o.total),displayDate(o.created_at),controls(o)])):h('p',{},'No purchase orders yet.'));
     const order=orders.find(o=>o.id===selected);if(order)showDetail(order);else detail.hidden=true;
   }
   function openEditor(){
@@ -312,11 +318,14 @@ async function ordersView(role, current) {
       if(new Set(data.map(x=>x.product_id)).size!==data.length){notify('Duplicate product in order.',true);return;}
       busy=true;const fields=Array.from(form.querySelectorAll('input,select,button'));fields.forEach(el=>el.disabled=true);
       try{const order=await api('POST','/orders',{supplier_id:Number(supplier.value),items:data});if(!current())return;editor.hidden=true;selected=order.id;notify(`Order #${order.id} created as Draft.`);await refresh();}catch(err){fail(err);}finally{busy=false;fields.forEach(el=>el.disabled=false);}
-    }},h('label',{},'Supplier',supplier),h('p',{class:'muted'},'Choose the supplier, then add products and enter purchase costs.'),items,add,total,submit,' ',action('Close form',()=>{if(!busy)editor.hidden=true;}));
+    }},h('label',{},'Supplier',supplier),h('p',{class:'muted'},'Choose the supplier, then add products and enter purchase costs.'),items,add,total,submit,' ',action('Close form',()=>{if(!busy){if(routed && root.dataset.newOrder==='true')navigate('orders');else editor.hidden=true;}}));
     editor.replaceChildren(h('h2',{},'New purchase order'),form);editor.hidden=false;editor.scrollIntoView({block:'nearest'});
   }
-  const result=h('div',{},h('div',{class:'row between'},h('h1',{},'Purchase orders'),h('div',{class:'row'},action('Refresh',()=>{if(!busy)render();}),h('button',{class:'btn primary',type:'button',onclick:openEditor},'New order'))),h('p',{class:'muted'},'Create draft orders, mark them sent, receive deliveries or cancel orders. Stock changes only when received.'),message,editor,list,detail);
-  await refresh();return result;
+  const result=h('div',{},h('div',{class:'row between'},h('h1',{},'Purchase orders'),h('div',{class:'row'},action('Refresh',()=>{if(!busy)render();}),h('button',{class:'btn primary',type:'button',onclick:()=>routed?location.assign('/ui/orders/new'):openEditor()},'New order'))),h('p',{class:'muted'},'Create draft orders, mark them sent, receive deliveries or cancel orders. Stock changes only when received.'),message,editor,list,detail);
+  if(routed && root.dataset.orderId) selected=Number(root.dataset.orderId);
+  await refresh();
+  if(routed && root.dataset.newOrder==='true') openEditor();
+  return result;
 }
 
 async function reportView(role) {
@@ -392,7 +401,7 @@ async function loadView(main, activeView, role, ticket) {
         h('p', { class: 'muted' }, `Welcome, ${user ? user.name : ''}. Inventory overview from the live database.`),
         h('div', { class: 'grid' }, cards), orderSummary,
         h('div', { class: 'row between' }, h('h2', {}, 'Needs attention'),
-          h('button', { class: 'btn', onclick: () => { view = 'alerts'; render(); } }, 'View alerts')),
+          h('button', { class: 'btn', onclick: () => navigate('alerts') }, 'View alerts')),
         alertsCard(alerts));
     }
     if (current()) main.replaceChildren(content);
@@ -413,6 +422,7 @@ function render(message = '') {
   const ticket = ++generation;
   root.replaceChildren();
   if (!user) {
+    if(routed && location.pathname !== '/ui/login'){location.replace('/ui/login');return;}
     root.append(loginView(message));
     return;
   }
@@ -441,8 +451,8 @@ function render(message = '') {
     [['dashboard', 'Dashboard'], ['products', 'Products'], ['stock', 'Stock'], ['alerts', 'Alerts'], ['catalog', 'Suppliers'], ...(user.role === 'admin' ? [['orders', 'Orders'], ['report', 'Reports']] : [])].map(([id, label]) =>
       h('button', { type: 'button', class: view === id ? 'active' : '',
         'aria-current': view === id ? 'page' : null,
-        onclick: () => { view = id; render(); } }, label)));
-  const main = h('main', {}, h('p', { role: 'status' }, 'Loading inventory...'));
+        onclick: () => navigate(id) }, label)));
+  const main = h('main', {class:'container-fluid'}, h('p', { role: 'status' }, 'Loading inventory...'));
   root.append(h('header', { class: 'top' }, h('span', { class: 'brand' }, 'StockSense'),
     nav, h('span', { class: 'who' }, `${user.name} (${user.role})`), button), error, main);
   loadView(main, view, user.role, ticket);
@@ -453,6 +463,7 @@ async function start() {
   try {
     user = await api('GET', '/me');
     if (!user || !['admin', 'staff'].includes(user.role)) throw new Error('Unexpected user response.');
+    if(routed){view=root.dataset.view || 'dashboard'; if(location.pathname==='/ui/login'){location.replace('/ui/dashboard');return;}}
     render();
   } catch (e) {
     user = null;
