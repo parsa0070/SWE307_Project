@@ -1,6 +1,5 @@
-
 from app.extensions import db
-from app.models import Category, Supplier
+from app.models import Category, Supplier, Product, PurchaseOrder
 
 
 class CatalogRepository:
@@ -48,3 +47,39 @@ class CatalogRepository:
         db.session.add(supplier)
         db.session.flush()
         return supplier
+
+    # Supplier and category deletion support
+
+    @staticmethod
+    def categoryHasProducts(category_id):
+        return db.session.scalar(
+            db.select(Product.product_id).where(
+                Product.category_id == category_id
+            ).limit(1)
+        ) is not None
+
+    @staticmethod
+    def supplierHasProducts(supplier_id):
+        return db.session.scalar(
+            db.select(Product.product_id).where(
+                Product.supplier_id == supplier_id
+            ).limit(1)
+        ) is not None
+
+    @staticmethod
+    def supplierHasOrders(supplier_id):
+        return db.session.scalar(
+            db.select(PurchaseOrder.order_id).where(
+                PurchaseOrder.supplier_id == supplier_id
+            ).limit(1)
+        ) is not None
+
+    @staticmethod
+    def deleteCategory(category):
+        db.session.delete(category)
+        db.session.flush()
+
+    @staticmethod
+    def deleteSupplier(supplier):
+        db.session.delete(supplier)
+        db.session.flush()

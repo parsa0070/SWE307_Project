@@ -86,8 +86,10 @@ authenticated identity from the session.
 | DELETE | /products/{id} | Admin |
 | GET | /categories | Admin, Staff |
 | POST | /categories | Admin |
+| DELETE | /categories/{id} | Admin |
 | GET | /suppliers | Admin, Staff |
 | POST | /suppliers | Admin |
+| DELETE | /suppliers/{id} | Admin |
 | POST | /stock/in | Admin, Staff |
 | POST | /stock/out | Admin, Staff |
 | GET | /alerts/low-stock | Admin, Staff |
@@ -97,7 +99,7 @@ authenticated identity from the session.
 | POST | /orders/{id}/receive | Admin |
 | GET | /reports/stock | Admin |
 
-Total: 19 JSON API endpoints.
+Total: 21 domain JSON API endpoints.
 
 ## 6. Authentication Endpoints
 
@@ -512,6 +514,11 @@ Allowed transitions:
 
 Invalid transitions return HTTP 400.
 
+Marking an order as Sent updates its application
+status only. The operation does not automatically
+send an email or communicate with an external
+supplier.
+
 ### 12.4 POST /orders/{id}/receive
 
 No request body required.
@@ -731,16 +738,21 @@ Remove the temporary cookie file:
 
     del "%TEMP%\stocksense-cookies.txt"
 
+
 ## 17. Automated Testing
 
-Run all tests:
+Run the complete automated test suite:
 
     python -m pytest -v
 
-Verified test results:
+Run regression tests with strict statement coverage:
+
+    python -m pytest --cov=app --cov-report=term-missing --cov-report=html:htmlcov --cov-fail-under=100 -q
+
+### Verified Test Results
 
 | Test File | Passed |
-|-----------|--------|
+|-----------|-------:|
 | test_auth.py | 17 |
 | test_stock_service.py | 6 |
 | test_order_service.py | 8 |
@@ -749,17 +761,64 @@ Verified test results:
 | test_order_api.py | 19 |
 | test_report_api.py | 8 |
 | test_api_integration.py | 25 |
-| Total | 99 |
+| test_ui.py | 35 |
+| test_edge_cases.py | 56 |
+| test_catalog_deletion.py | 11 |
+| test_final_edge_cases.py | 16 |
+| Total | 217 |
 
-Latest recorded execution:
+### Final Testing Baseline
 
-    99 passed in 33.20s
+| Metric | Result |
+|--------|-------:|
+| Automated tests | 217 |
+| Passed tests | 217 |
+| Failed tests | 0 |
+| Test pass rate | 100% |
+| Python statement coverage | 100% |
+| Covered statements | 1003/1003 |
+| Missing statements | 0 |
+| Excluded statements | 0 |
+| Measured Python modules | 33 |
+| Execution time | 65.26 seconds |
 
-Tests use isolated in-memory SQLite databases.
+Verified execution date: 4 December 2026.
 
-The complete inventory workflow was verified from
-staff login and sales to low-stock alerts, purchase
-order reception, reporting and logout.
+Verified testing commit: 337f744.
+
+Recorded execution:
+
+    217 passed in 65.26s
+
+    Required test coverage of 100% reached.
+    Total coverage: 100.00%
+
+Automated tests use isolated in-memory SQLite
+databases.
+
+Manual frontend testing uses a separate persistent
+SQLite database through run_frontend_test.py.
+
+The original demonstration database retained its
+initial record counts.
+
+The recorded tests cover authentication,
+authorization, product management, catalog
+management, stock operations, low-stock alerts,
+purchase order reception, reporting, transaction
+rollback, HTML route permissions and defensive
+error handling.
+
+The coverage measurement applies to Python
+statements within the app package. It does not
+measure JavaScript, HTML templates, complete
+branch coverage or production readiness.
+
+See the detailed testing report:
+
+[Software Testing Report](testing/TEST_REPORT.md)
+
+
 
 ## 18. Frontend Integration Notes
 
@@ -792,5 +851,44 @@ protection and deployment configuration.
 Concurrent stock updates and simultaneous order
 reception have not been fully verified.
 
-Passing the automated tests does not establish
-complete code coverage or production readiness.
+The verified 100% Python statement coverage and
+100% automated test pass rate do not establish
+complete branch coverage, JavaScript coverage,
+software correctness or production readiness.
+## Delete Supplier
+
+DELETE /suppliers/{supplier_id}
+
+Required role: Administrator
+
+Deletes an unused supplier.
+
+Deletion is prohibited if the supplier is associated
+with existing products or purchase order history.
+
+Response codes:
+
+- 200: Supplier deleted successfully.
+- 400: Supplier has existing dependencies.
+- 401: Authentication required.
+- 403: Administrator permission required.
+- 404: Supplier not found.
+
+## Delete Category
+
+DELETE /categories/{category_id}
+
+Required role: Administrator
+
+Deletes an unused product category.
+
+Deletion is prohibited if the category contains
+existing products.
+
+Response codes:
+
+- 200: Category deleted successfully.
+- 400: Category has existing dependencies.
+- 401: Authentication required.
+- 403: Administrator permission required.
+- 404: Category not found.

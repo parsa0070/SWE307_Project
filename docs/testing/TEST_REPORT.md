@@ -1,15 +1,22 @@
 
-# StockSense — Software Testing Report
+# StockSense - Software Testing Report
 
 ## 1. Project Information
 
-- Course: SWE307 — Software Systems Analysis and Design
+- Course: SWE307 - Software Systems Analysis and Design
+- University: Istinye University
+- Group: 17
 - Project: StockSense Inventory Management System
 - Project type: Single-shop inventory management system
+- Responsible student: Parsa Khaleghirad
 - Responsible role: Backend Developer and Test Engineer
-- Test execution date: 3 December 2026
-- Testing scope: Backend services, repositories, database,
-  JSON API endpoints and HTML page route infrastructure.
+- Final recorded test execution date: 4 December 2026
+- Verified testing commit: 337f744
+- Development branch: frontend-integration
+
+Testing scope includes backend services, repositories,
+database models, JSON API endpoints, Flask HTML routes,
+frontend integration and selected manual browser scenarios.
 
 ## 2. Testing Objectives
 
@@ -27,6 +34,10 @@ The testing process was designed to verify that StockSense:
 10. Generates accurate stock reports.
 11. Handles invalid input and missing resources.
 12. Protects authenticated HTML page routes.
+13. Prevents unsafe supplier and category deletion.
+14. Integrates the frontend with the existing Flask API.
+15. Supports responsive desktop and mobile layouts.
+16. Preserves the original demonstration database.
 
 ## 3. Testing Environment
 
@@ -40,14 +51,23 @@ The testing process was designed to verify that StockSense:
 | Flask | 3.1.3 |
 | Flask-SQLAlchemy | 3.1.1 |
 | Flask-Login | 0.6.3 |
+| SQLAlchemy | 2.1.9 |
+| Werkzeug | 3.1.9 |
 | Database | SQLite |
-| Test database | In-memory SQLite |
+| Automated test database | In-memory SQLite |
+| Manual frontend test database | Separate persistent SQLite database |
+| Template engine | Jinja2 |
+| Frontend styling | Bootstrap 5 and custom CSS |
+| Browser | Google Chrome |
+| Mobile simulation | iPhone 12 Pro, 390 x 844 |
 | Development environment | Visual Studio Code |
 | Version control | Git and GitHub |
 
-The testing dependencies were verified using pip check.
+Dependency compatibility was verified using:
 
-Result:
+    python -m pip check
+
+Recorded result:
 
     No broken requirements found.
 
@@ -64,8 +84,10 @@ Examples include:
 - Positive integer quantity validation.
 - Monetary value validation.
 - Low-stock threshold calculation.
-- Stock delivery and sale operations.
+- Maximum text length validation.
+- Invalid session user identifiers.
 - Purchase order status transitions.
+- Invalid order cancellation and reception.
 
 ### 4.2 Integration Testing
 
@@ -79,8 +101,8 @@ Integration tests verify communication between:
 - SQLite database transactions.
 
 The Flask test client is used to simulate HTTP
-requests and validate response status codes,
-JSON structures and database changes.
+requests and verify response status codes, JSON
+structures and database changes.
 
 ### 4.3 Authorization Testing
 
@@ -94,20 +116,22 @@ Protected JSON API endpoints return HTTP 401
 for unauthenticated requests.
 
 Administrator-only operations return HTTP 403
-when requested by staff users.
+when requested by unauthorized staff users.
 
 Protected HTML pages redirect unauthenticated
 users to the login page.
 
+Staff users cannot bypass administrator-only
+page restrictions by entering protected URLs.
+
 ### 4.4 Negative and Edge-Case Testing
 
-Negative tests verify application behavior when
-invalid operations are attempted.
-
-Examples include:
+Negative testing includes:
 
 - Incorrect login credentials.
 - Missing request fields.
+- Invalid password types.
+- Empty login credentials.
 - Malformed JSON request bodies.
 - Invalid product prices.
 - Invalid stock quantities.
@@ -117,42 +141,84 @@ Examples include:
 - Duplicate purchase order items.
 - Invalid purchase order status transitions.
 - Repeated order reception.
+- Missing receiving users.
+- Purchase orders containing no items.
 - Unauthorized access attempts.
+- Unsafe supplier and category deletion.
+- Simulated database integrity exceptions.
 
 ### 4.5 Transaction Testing
 
-Transaction tests verify that a failed operation
-does not leave partially completed database changes.
+Transaction tests verify that failed operations
+do not leave partially completed database changes.
 
 Purchase order reception is performed within
-one transaction.
+one database transaction.
 
 If an item delivery fails, the transaction
 is rolled back to preserve inventory consistency.
 
 ### 4.6 Regression Testing
 
-The entire automated test suite was executed
-after implementing new components.
+The complete automated test suite was executed
+after implementing new components and integrating
+the frontend.
 
 Regression testing was used to detect whether
 new changes affected previously working features.
 
+The final recorded regression execution contained
+217 passing tests and zero failures.
+
 ### 4.7 Manual Browser Testing
 
-A temporary HTML template was implemented for
-local integration testing.
+The integrated Jinja2, Bootstrap and JavaScript
+frontend was tested using Google Chrome.
 
-Manual browser testing verified:
+Manual scenarios included:
 
-- Login page rendering.
-- Successful authentication.
-- Dashboard redirection.
-- Navigation between placeholder pages.
-- Login and logout functionality.
+- Administrator and staff authentication.
+- Dashboard rendering.
+- Role-based navigation.
+- Product viewing, searching and administration.
+- Stock delivery and sale recording.
+- Insufficient inventory rejection.
+- Low-stock alert updates.
+- Category and supplier creation and deletion.
+- Purchase order creation.
+- Purchase order status transitions.
+- Purchase order reception.
+- Purchase order cancellation.
+- Stock report rendering.
+- Direct restricted URL access.
+- Logout.
+- Responsive dashboard layout.
+- Horizontal product table scrolling.
 
-The final frontend design is outside the scope
-of this recorded testing baseline.
+All ten Flask UI routes were manually visited
+during frontend integration.
+
+Mobile verification used browser simulation rather
+than a physical mobile device.
+
+### 4.8 Controlled Exception Simulation
+
+Selected defensive scenarios use pytest monkeypatch
+to simulate repository responses and exceptions.
+
+These include:
+
+- Category deletion integrity exceptions.
+- Supplier deletion integrity exceptions.
+- Missing users during purchase order reception.
+- Purchase orders containing no items.
+- Low-stock service delegation.
+
+These tests verify error handling and service
+behavior under controlled conditions.
+
+They do not independently demonstrate real-world
+concurrent database behavior.
 
 ## 5. Functional Requirement Verification
 
@@ -161,9 +227,9 @@ of this recorded testing baseline.
 | User authentication | Valid and invalid login tests | PASS |
 | Role-based authorization | Admin, staff and guest tests | PASS |
 | Product management | Create, read, update and delete | PASS |
-| Product search | Name and SKU search support | PASS |
-| Category management | Retrieval, creation and validation | PASS |
-| Supplier management | Retrieval, creation and validation | PASS |
+| Product search | Name and SKU search | PASS |
+| Category management | Retrieval, creation and safe deletion | PASS |
+| Supplier management | Retrieval, creation and safe deletion | PASS |
 | Incoming stock | Delivery recording | PASS |
 | Outgoing stock | Sale recording | PASS |
 | Negative stock prevention | Insufficient stock rejection | PASS |
@@ -175,10 +241,19 @@ of this recorded testing baseline.
 | Transaction consistency | Simulated failure and rollback | PASS |
 | Stock reporting | Inventory and movement totals | PASS |
 | HTML page permissions | Guest, staff and admin access | PASS |
+| Frontend integration | Manual browser scenarios | PASS |
+| Responsive dashboard | Chrome mobile simulation | PASS |
+| Responsive product table | Horizontal scrolling | PASS |
+| Database integrity | SQLite integrity checks | PASS |
 
-The PASS results refer to the implemented test
-scenarios and do not imply exhaustive verification
-of every possible input or execution condition.
+These results apply to the implemented and recorded
+test scenarios.
+
+They do not establish exhaustive verification of
+every requirement or execution condition.
+
+Formal team acceptance against the approved
+requirements remains a separate activity.
 
 ## 6. Automated Test Suite
 
@@ -194,80 +269,115 @@ of every possible input or execution condition.
 | test_api_integration.py | 25 |
 | test_ui.py | 35 |
 | test_edge_cases.py | 56 |
-| Total | 190 |
+| test_catalog_deletion.py | 11 |
+| test_final_edge_cases.py | 16 |
+| Total | 217 |
+
+The original advanced backend baseline contained
+190 passing tests.
+
+Eleven additional catalog deletion tests increased
+the test count to 201.
+
+Sixteen final edge-case tests increased the test
+count to 217.
 
 ## 7. Final Test Execution Results
 
-- Tests collected: 190
-- Tests passed: 190
-- Tests failed: 0
-- Test pass rate: 100%
-- Execution time: 55.21 seconds
+| Metric | Result |
+|--------|-------:|
+| Tests collected | 217 |
+| Tests passed | 217 |
+| Tests failed | 0 |
+| Test setup errors | 0 |
+| Test pass rate | 100% |
+| Execution time | 65.26 seconds |
 
 Verified terminal result:
 
-    190 passed in 55.21s
+    217 passed in 65.26s (0:01:05)
 
 All recorded automated tests passed successfully.
+
+The strict 100% Python statement coverage threshold
+was also satisfied.
 
 ## 8. Code Coverage Analysis
 
 Coverage was measured using pytest-cov
 and coverage.py.
 
-The measurement scope was the Python
-application package named app.
+The measurement scope was the Python application
+package named app.
 
-### 8.1 Initial Coverage
+### 8.1 Coverage Development History
 
-| Metric | Result |
-|--------|-------:|
-| Automated tests | 134 |
-| Total statements | 940 |
-| Covered statements | 875 |
-| Missing statements | 65 |
-| Statement coverage | 93.09% |
+| Development Stage | Tests | Statements | Covered | Missing | Coverage |
+|-------------------|------:|-----------:|--------:|--------:|---------:|
+| Initial backend testing | 134 | 940 | 875 | 65 | 93.09% |
+| Advanced backend testing | 190 | 940 | 932 | 8 | 99.15% |
+| Frontend integration | 201 | 1003 | 991 | 12 | 98.80% |
+| Additional edge cases | 213 | 1003 | 1001 | 2 | 99.80% |
+| Final regression | 217 | 1003 | 1003 | 0 | 100% |
+
+The number of measured Python statements
+increased during catalog management development.
+
+The final 16 edge-case tests were added without
+changing the existing application logic.
 
 ### 8.2 Final Coverage
 
 | Metric | Result |
 |--------|-------:|
-| Automated tests | 190 |
-| Total statements | 940 |
-| Covered statements | 932 |
-| Missing statements | 8 |
+| Automated tests | 217 |
+| Measured Python modules | 33 |
+| Total statements | 1003 |
+| Covered statements | 1003 |
+| Missing statements | 0 |
 | Excluded statements | 0 |
-| Statement coverage | 99.15% |
-
-The coverage tool displays the rounded result
-as 99%.
+| Statement coverage | 100% |
 
 Coverage calculation:
 
     Coverage = Covered Statements / Total Statements
 
-    Coverage = 932 / 940 x 100
+    Coverage = 1003 / 1003 x 100
 
-    Coverage = 99.15%
+    Coverage = 100%
 
 ### 8.3 Coverage Improvement
 
-- Additional automated tests: 56
-- Additional covered statements: 57
-- Coverage improvement: 6.06 percentage points
-- Reduction in uncovered statements: 87.69%
+Compared with the initial 134-test baseline:
 
-The improvement was achieved by adding tests
-without changing the existing application logic.
+- Additional automated tests: 83
+- Additional covered statements: 128
+- Coverage improvement: 6.91 percentage points
+- Remaining uncovered statements: 0
+
+Compared with the 190-test advanced backend baseline:
+
+- Additional automated tests: 27
+- Additional covered statements: 71
+- Coverage improvement: approximately 0.85 percentage points
+
+Compared with the 201-test integrated baseline:
+
+- Additional automated tests: 16
+- Additional covered statements: 12
+- Coverage improvement: approximately 1.20 percentage points
 
 ### 8.4 Component Coverage
 
 | Component | Coverage |
 |-----------|---------:|
 | Application initialization | 100% |
+| Authentication helpers | 100% |
+| Shared extensions | 100% |
+| Database models | 100% |
 | Repository layer | 100% |
 | Transaction management | 100% |
-| Authentication service | 100% |
+| Authentication API | 100% |
 | Product API | 100% |
 | Category API | 100% |
 | Supplier API | 100% |
@@ -275,48 +385,49 @@ without changing the existing application logic.
 | Low-stock alert API | 100% |
 | Purchase order API | 100% |
 | Stock reporting API | 100% |
+| HTML UI routes | 100% |
+| Authentication service | 100% |
+| Product service | 100% |
+| Order service | 100% |
 | Stock service | 100% |
 | Reporting service | 100% |
-| HTML UI routes | 100% |
-| Product service | 99% |
-| Order service | 98% |
-| Purchase order model | 96% |
-| Authentication API | 94% |
-| Authentication helpers | 93% |
+| Overall Python statement coverage | 100% |
 
-Individual file percentages are rounded
-as displayed by coverage.py.
+### 8.5 Resolution of Previously Uncovered Statements
 
-### 8.5 Remaining Uncovered Statements
+| File | Previously Missing | Final Missing |
+|------|-------------------:|--------------:|
+| app/auth.py | 2 | 0 |
+| app/models/purchase_order.py | 1 | 0 |
+| app/routes/auth_routes.py | 2 | 0 |
+| app/routes/category_routes.py | 2 | 0 |
+| app/routes/supplier_routes.py | 2 | 0 |
+| app/services/order_service.py | 2 | 0 |
+| app/services/product_service.py | 1 | 0 |
+| Total | 12 | 0 |
 
-| File | Missing | Line Numbers |
-|------|--------:|--------------|
-| app/auth.py | 2 | 16-17 |
-| app/models/purchase_order.py | 1 | 69 |
-| app/routes/auth_routes.py | 2 | 38, 43 |
-| app/services/order_service.py | 2 | 165, 170 |
-| app/services/product_service.py | 1 | 32 |
-| Total | 8 | |
-
-The remaining statements have not been excluded
-from the coverage calculation.
+No statements were excluded to achieve the
+100% coverage result.
 
 ## 9. Database Integrity Verification
 
-SQLite database integrity was verified using
-the following commands:
+Both persistent SQLite databases were inspected
+using read-only database connections.
+
+Verification commands included:
 
     PRAGMA integrity_check;
-    PRAGMA foreign_keys;
     PRAGMA foreign_key_check;
 
-Recorded results:
+Recorded results for both databases:
 
-    Database integrity: ok
-    Foreign key enforcement: 1
+    Integrity: [('ok',)]
     Foreign key violations: []
 
-All seven required database tables were present:
+The application enables SQLite foreign key
+enforcement for its database connections.
+
+All seven database tables were present:
 
 1. users
 2. categories
@@ -326,32 +437,50 @@ All seven required database tables were present:
 6. purchase_orders
 7. purchase_order_items
 
-The integrity checks did not detect structural
+The integrity checks detected no structural
 database problems or foreign key violations.
 
 ## 10. Demonstration Database Preservation
 
 Automated tests use isolated in-memory databases.
 
-The original demonstration database was checked
-before and after automated testing.
+Manual frontend tests use a separate persistent
+SQLite database.
 
-| Record Type | Expected | Actual |
-|-------------|---------:|-------:|
+| Record Type | Original Database | Testing Database |
+|-------------|------------------:|-----------------:|
 | Users | 2 | 2 |
 | Products | 15 | 15 |
 | Categories | 3 | 3 |
 | Suppliers | 2 | 2 |
-| Low-stock products | 6 | 6 |
-| Stock movements | 0 | 0 |
-| Purchase orders | 0 | 0 |
+| Stock movements | 0 | 6 |
+| Purchase orders | 0 | 2 |
+| Purchase order items | 0 | 3 |
+| Total records | 22 | 33 |
 
-No unexpected changes were detected in the
-verified demonstration record counts.
+Database paths:
+
+    instance/stocksense.db
+
+    instance/stocksense_frontend_test.db
+
+The original database retained its initial
+record counts.
+
+The testing database retained the transactions
+generated during frontend verification.
+
+Both databases are excluded from Git.
+
+The recorded checks demonstrate structural
+integrity and transaction isolation.
+
+They do not constitute byte-for-byte comparison
+against a previously recorded database checksum.
 
 ## 11. Representative Test Scenarios
 
-### TC-01 — Successful Authentication
+### TC-01 - Successful Authentication
 
 Input: Valid administrator credentials.
 
@@ -363,7 +492,7 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-02 — Invalid Authentication
+### TC-02 - Invalid Authentication
 
 Input: Incorrect password.
 
@@ -374,7 +503,7 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-03 — Unauthorized Administration
+### TC-03 - Unauthorized Administration
 
 Input: Staff user attempts administrator-only
 product creation.
@@ -386,7 +515,7 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-04 — Insufficient Inventory
+### TC-04 - Insufficient Inventory
 
 Input: Sale quantity greater than available stock.
 
@@ -398,10 +527,9 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-05 — Low-Stock Threshold
+### TC-05 - Low-Stock Threshold
 
-Input: Product quantity becomes equal to its
-reorder level.
+Input: Product quantity equals its reorder level.
 
 Expected result:
 
@@ -409,11 +537,9 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-06 — Purchase Order Reception
+### TC-06 - Purchase Order Reception
 
 Precondition: Purchase order status is Sent.
-
-Operation: Receive the purchase order.
 
 Expected result:
 
@@ -424,11 +550,9 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-07 — Duplicate Order Reception
+### TC-07 - Duplicate Order Reception
 
-Precondition: Purchase order has already been received.
-
-Operation: Attempt reception again.
+Precondition: Purchase order is already Received.
 
 Expected result:
 
@@ -437,7 +561,7 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-08 — Transaction Rollback
+### TC-08 - Transaction Rollback
 
 Input: Simulated failure during delivery of a
 purchase order item.
@@ -449,29 +573,29 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-09 — Invalid Price
+### TC-09 - Invalid Price
 
 Input: Negative, non-numeric, non-finite or
 excessively precise monetary value.
 
 Expected result:
 
-- Validation rejects the input.
+- Invalid input is rejected.
 
 Actual result: PASS.
 
-### TC-10 — Protected HTML Page
+### TC-10 - Protected HTML Page
 
 Input: Unauthenticated request to the dashboard.
 
 Expected result:
 
 - HTTP 302.
-- Redirection to /ui/login.
+- Redirection to the login page.
 
 Actual result: PASS.
 
-### TC-11 — Duplicate Order Item
+### TC-11 - Duplicate Order Item
 
 Input: Purchase order containing the same
 product more than once.
@@ -483,15 +607,117 @@ Expected result:
 
 Actual result: PASS.
 
-### TC-12 — Stock Report Accuracy
+### TC-12 - Stock Report Accuracy
 
-Operation: Generate a report after stock
-movements and purchase order reception.
+Operation: Generate a report after stock movements
+and purchase order reception.
 
 Expected result:
 
 - Report totals reflect current inventory
   and recorded transactions.
+
+Actual result: PASS.
+
+### TC-13 - Safe Category Deletion
+
+Input: Administrator attempts to delete a category
+containing existing products.
+
+Expected result:
+
+- HTTP 400.
+- Category and dependent products are preserved.
+
+Actual result: PASS.
+
+### TC-14 - Safe Supplier Deletion
+
+Input: Administrator attempts to delete a supplier
+with associated products or purchase order history.
+
+Expected result:
+
+- HTTP 400.
+- Supplier and dependent records are preserved.
+
+Actual result: PASS.
+
+### TC-15 - Invalid Purchase Order Reception
+
+Input: Receive an order with Draft, Received
+or Cancelled status.
+
+Expected result:
+
+- Invalid transition rejected.
+- Existing order status remains unchanged.
+
+Actual result: PASS.
+
+### TC-16 - Database Integrity Exception Handling
+
+Input: Simulated IntegrityError during supplier
+or category deletion.
+
+Expected result:
+
+- HTTP 400.
+- Appropriate dependency error returned.
+
+Actual result: PASS.
+
+Testing method: Controlled exception simulation.
+
+### TC-17 - Responsive Dashboard
+
+Environment: Chrome mobile simulation,
+iPhone 12 Pro, 390 x 844.
+
+Expected result:
+
+- Statistics displayed in two columns.
+- Navigation remains accessible.
+- Logout button remains visible.
+
+Actual result: PASS.
+
+### TC-18 - Responsive Product Table
+
+Environment: Chrome mobile simulation.
+
+Expected result:
+
+- Product table scrolls horizontally.
+- Edit and Delete buttons remain accessible.
+
+Actual result: PASS.
+
+### TC-19 - Staff Reporting Restriction
+
+Input: Authenticated staff user manually opens
+the administrator-only report page.
+
+Expected result:
+
+- Permission Denied page.
+- No confidential reporting data displayed.
+
+Actual result: PASS.
+
+HTTP authorization status is also verified
+by the automated UI test suite.
+
+### TC-20 - Database Isolation
+
+Operation: Compare original and frontend
+testing database integrity and record counts.
+
+Expected result:
+
+- Both databases pass integrity checks.
+- No foreign key violations.
+- Manual transactions remain in the testing database.
 
 Actual result: PASS.
 
@@ -506,94 +732,188 @@ Install project dependencies:
 
     python -m pip install -r requirements.txt
 
-Install coverage testing dependencies:
+Install testing dependencies:
 
-    python -m pip install pytest-cov==7.1.0 coverage==7.18.0
+    python -m pip install -r requirements-dev.txt
 
-Run automated tests:
+Run all automated tests:
 
     python -m pytest -v
 
-Run tests with coverage:
+Run strict coverage verification:
 
-    python -m pytest --cov=app --cov-report=term-missing --cov-report=html:htmlcov -v
+    python -m pytest --cov=app --cov-report=term-missing --cov-report=html:htmlcov --cov-fail-under=100 -q
 
-Open the HTML coverage report on Windows:
+Expected recorded baseline:
+
+    TOTAL    1003    0    100%
+
+    Required test coverage of 100% reached.
+    Total coverage: 100.00%
+
+    217 passed
+
+Open the generated HTML coverage report:
 
     start htmlcov\index.html
 
-The recorded baseline is 190 passing tests
-and approximately 99% statement coverage.
+Execution time may vary depending on the system.
 
-Future changes may affect these results.
+Future application changes may affect the
+test count and coverage results.
 
 ## 13. Testing Artifacts
 
-Generated local artifacts include:
+Generated local testing artifacts include:
 
 - .coverage
 - htmlcov/
 - .pytest_cache/
 
-These files are excluded from version control
-using the existing .gitignore configuration.
+These generated files are excluded from Git.
 
-The automated test source files and this
-testing report are maintained in the Git
-repository.
+Automated test source files and testing
+documentation are maintained in the repository.
+
+The final coverage report and terminal results
+provide supporting evidence for report Section 5.12.
+
+### 13.1 Recorded Manual Frontend Testing Results
+
+| Metric | Result |
+|--------|-------:|
+| Products | 15 |
+| Total inventory units | 234 |
+| Low-stock products | 5 |
+| Out-of-stock products | 1 |
+| Inventory value | 9055.00 |
+| Stock movements | 6 |
+| Incoming stock units | 60 |
+| Outgoing stock units | 45 |
+| Purchase orders | 2 |
+| Draft orders | 0 |
+| Sent orders | 0 |
+| Received orders | 1 |
+| Cancelled orders | 1 |
+
+These values describe the recorded frontend
+testing database, not the initial demonstration
+database.
+
+### 13.2 Purchase Order Verification
+
+Purchase Order 1:
+
+- Initial status: Draft
+- Intermediate status: Sent
+- Final status: Received
+- Water ordered: 10 units
+- Coffee ordered: 5 units
+- Total purchase cost: 530.00
+
+Verified inventory changes:
+
+- Water: 50 to 60 units
+- Coffee: 3 to 8 units
+- Total inventory: 219 to 234 units
+- Low-stock products: 6 to 5
+
+Purchase Order 2:
+
+- Initial status: Draft
+- Final status: Cancelled
+- Orange Juice ordered: 10 units
+- Total purchase cost: 250.00
+- Orange Juice inventory remained unchanged.
+
+### 13.3 Version Control Evidence
+
+| Testing Milestone | Commit |
+|-------------------|--------|
+| Advanced backend testing | b5f6b1c |
+| Isolated frontend testing environment | 0f4a359 |
+| Catalog deletion testing | a3cbd32 |
+| Purchase order integration | 79f0809 |
+| Stock reporting integration | b2c567d |
+| Responsive Jinja2 integration | ec9e2ea |
+| Final 100% statement coverage | 337f744 |
 
 ## 14. Known Limitations and Future Verification
 
-The current testing results demonstrate the
-behavior of the implemented backend and
-temporary UI route infrastructure.
-
 The following limitations remain:
 
-1. Eight Python statements remain uncovered.
-2. Statement coverage does not establish
-   complete branch or path coverage.
-3. Final frontend integration requires testing
-   after the frontend developer completes
-   the actual HTML and JavaScript implementation.
-4. Concurrent stock updates and simultaneous
-   purchase order reception require further testing.
-5. Production security requires additional
-   verification and hardening.
-6. Performance and load testing have not
-   been formally conducted.
-7. Cross-browser compatibility has not
-   been comprehensively verified.
-8. Compatibility with the latest architecture
-   diagrams requires separate review.
-9. Coverage excludes frontend JavaScript,
-   HTML templates, seed.py, config.py and
-   other files outside the app package.
+1. Statement coverage does not establish complete
+   branch or execution path coverage.
+2. Frontend JavaScript coverage has not been measured.
+3. Physical mobile device testing has not been performed.
+4. Comprehensive cross-browser testing remains pending.
+5. Concurrent stock updates require further testing.
+6. Simultaneous purchase order reception requires
+   further testing.
+7. Production security requires additional hardening.
+8. Performance and load testing have not been
+   formally conducted.
+9. Some defensive scenarios use controlled
+   exceptions and mocked repository responses.
+10. Compatibility with final approved architecture
+    diagrams requires separate review.
+11. Formal team acceptance testing remains pending.
+12. External supplier communication is not implemented.
 
-The 100% test pass rate and 99.15% statement
-coverage do not guarantee that the application
-is free of defects.
+Coverage excludes frontend JavaScript, HTML templates,
+seed.py, config.py and other files outside the
+measured app package.
+
+The 100% automated test pass rate and 100% Python
+statement coverage do not guarantee that the
+application is free of defects.
 
 ## 15. Conclusion
 
-The StockSense backend and HTML route
-infrastructure achieved the following
-verified testing results:
+The StockSense backend and integrated frontend
+achieved the following verified results:
 
-- 190 successful automated tests.
+- 217 successful automated tests.
 - Zero failed automated tests.
 - 100% automated test pass rate.
-- 99.15% Python application statement coverage.
-- 19 implemented JSON API endpoints.
-- 10 implemented HTML page routes.
+- 100% Python application statement coverage.
+- 1003 covered Python statements.
+- Zero missing statements.
+- Zero excluded statements.
+- 33 fully covered Python modules.
+- 21 implemented domain JSON API endpoints.
+- Ten integrated Flask HTML page routes.
 - Seven verified database tables.
+- Two authenticated user roles.
 - Zero detected foreign key violations.
+- Verified database isolation.
+- Successful manual desktop and simulated
+  mobile frontend scenarios.
 
-The implemented functional scenarios passed
-the recorded tests, including authentication,
-authorization, inventory management,
+The implemented scenarios passed the recorded
+tests, including authentication, authorization,
+inventory management, catalog management,
 low-stock alerts, purchase order reception,
 transaction rollback and reporting.
 
-The backend is ready for final frontend
-integration and subsequent system-level testing.
+The integrated implementation is available on
+the frontend-integration branch.
+
+The application is prepared for final team
+acceptance review and submission preparation.
+
+## 16. Academic and AI Usage Transparency
+
+AI assistance was used for test development,
+debugging, frontend adaptation, coverage analysis
+and documentation preparation.
+
+All reported automated testing results were
+obtained through local execution.
+
+The responsible student reviewed and executed
+the test suite and examined its results.
+
+AI-assisted contributions are documented in:
+
+[AI Usage Log](../ai-usage/AI_USAGE_LOG.md)

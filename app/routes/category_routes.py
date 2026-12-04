@@ -1,5 +1,5 @@
-
 from flask import Blueprint, request, jsonify
+from sqlalchemy.exc import IntegrityError
 
 from app.auth import admin_required, staff_required
 from app.services import ProductService
@@ -51,4 +51,35 @@ def add_category():
 
         return jsonify({
             "error": str(error)
+        }), 400
+
+
+@category_bp.route("/categories/<int:category_id>", methods=["DELETE"])
+@admin_required
+def delete_category(category_id):
+
+    try:
+
+        ProductService.deleteCategory(category_id)
+
+        return jsonify({
+            "message": "Category deleted successfully."
+        }), 200
+
+    except LookupError as error:
+
+        return jsonify({
+            "error": str(error)
+        }), 404
+
+    except ValueError as error:
+
+        return jsonify({
+            "error": str(error)
+        }), 400
+
+    except IntegrityError:
+
+        return jsonify({
+            "error": "Cannot delete a category with existing dependencies."
         }), 400
