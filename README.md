@@ -1,90 +1,103 @@
 
-# SWE307_Project
-
 # StockSense: Small Business Inventory and Order Tracking System
 
 Software Systems Analysis and Design Project
 
-Istinye University | SWE307 | Group 17
+**Istinye University | SWE307 | Group 17**
 
 ## 1. Project Overview
 
-StockSense is a web-based inventory and purchase
-order management system designed for a single
-small business, such as a grocery store or cafe.
+StockSense is a web-based inventory and purchase order management system designed for a single small business, such as a grocery store or cafe.
 
-The system helps authorized users manage products,
-monitor inventory quantities, record deliveries
-and sales, identify low-stock products, manage
-supplier purchase orders and generate stock reports.
+The system helps authorized users manage products, monitor inventory quantities, record deliveries and sales, identify low-stock products, manage supplier purchase orders and generate stock reports.
 
-The application uses a layered backend architecture
-to separate presentation, business logic,
-data access and database responsibilities.
+The application follows a layered architecture that separates presentation, business logic, data access and database responsibilities.
 
 ## 2. Project Status
 
-The current backend implementation includes:
+The integrated application includes:
 
 - Seven relational database tables.
 - Administrator and staff authentication.
-- Role-based authorization.
-- Nineteen JSON API endpoints.
-- Ten HTML page routes.
-- Product and catalog management.
+- Session-based role authorization.
+- Twenty-one domain JSON API endpoints.
+- Ten Flask HTML page routes.
+- Integrated Jinja2 and Bootstrap 5 frontend.
+- Responsive desktop and mobile layouts.
+- Product, category and supplier management.
 - Incoming and outgoing stock operations.
-- Low-stock alerts.
+- Automatic low-stock detection.
 - Supplier purchase order management.
 - Transaction rollback support.
 - Inventory and order reporting.
 - Automated testing and coverage analysis.
-- API and testing documentation.
 
-The final recorded backend testing baseline is:
+### Verified Testing Baseline
 
 | Metric | Result |
 |--------|-------:|
-| Automated tests | 190 |
-| Passed tests | 190 |
+| Automated tests | 217 |
+| Passed tests | 217 |
 | Failed tests | 0 |
 | Test pass rate | 100% |
-| Python statement coverage | 99.15% |
-| Covered statements | 932/940 |
+| Python statement coverage | 100% |
+| Covered statements | 1003/1003 |
+| Missing statements | 0 |
+| Excluded statements | 0 |
+| Measured Python modules | 33 |
 | Database tables | 7 |
-| JSON API endpoints | 19 |
+| Domain JSON API endpoints | 21 |
 | HTML page routes | 10 |
+| Test execution time | 65.26 seconds |
 
-Testing baseline date: 3 December 2026.
+Testing baseline date: 4 December 2026.
 
-The final frontend implementation and integrated
-system testing remain separate development tasks.
+Verified testing commit: `337f744`.
+
+Frontend integration commit: `ec9e2ea`.
+
+Development branch: `frontend-integration`.
+
+The integrated implementation has passed the recorded automated regression suite and manual browser scenarios. Final team acceptance and approval remain separate activities.
 
 ## 3. Main Features
 
 ### 3.1 Authentication
 
-- Secure password hashing.
+- Secure password hashing using Werkzeug.
 - Session-based login and logout.
 - Administrator and staff user roles.
 - Protected API endpoints and HTML pages.
+- Role-based navigation.
+- Server-side permission enforcement.
 
 ### 3.2 Product Management
 
-- View and search products.
-- Create, update and delete products.
+Administrators can:
+
+- Create, view, search, update and delete products.
 - Assign categories and suppliers.
 - Maintain unique product SKUs.
-- Define product prices and reorder levels.
-- Prevent deletion of products with transaction
-  history.
+- Define unit prices and reorder levels.
+- Manage categories and suppliers.
+
+Staff users can view and search products and retrieve category and supplier information.
+
+Products associated with transaction history cannot be deleted.
+
+Categories containing products cannot be deleted.
+
+Suppliers associated with products or purchase order history cannot be deleted.
 
 ### 3.3 Inventory Management
 
-- Record incoming stock.
-- Record outgoing stock.
+- Record incoming stock deliveries.
+- Record outgoing stock sales.
+- Reject non-positive stock quantities.
 - Prevent sales exceeding available inventory.
 - Maintain stock movement history.
 - Associate transactions with authenticated users.
+- Update inventory quantities after successful operations.
 
 ### 3.4 Low-Stock Alerts
 
@@ -92,18 +105,21 @@ A product is classified as low stock when:
 
     quantity <= reorder_level
 
-Products requiring replenishment can be
-retrieved through a dedicated API endpoint.
+The dashboard and alerts page display products requiring replenishment.
+
+Products with zero quantity are identified as out of stock and are included in the low-stock count.
 
 ### 3.5 Purchase Order Management
 
 Administrators can:
 
 - Create draft purchase orders.
-- Add supplier products to orders.
-- Send purchase orders.
+- Select suppliers and their products.
+- Specify quantities and unit costs.
+- Mark draft orders as Sent.
 - Cancel eligible orders.
 - Receive sent purchase orders.
+- View order details and status history information.
 
 Supported status transitions:
 
@@ -111,13 +127,15 @@ Supported status transitions:
     Draft -> Cancelled
     Sent -> Cancelled
 
-Receiving an order updates the inventory and
-records incoming stock movements within a
-single database transaction.
+Receiving an order updates product quantities and records incoming stock movements within one database transaction.
+
+Repeated reception of an already received order is rejected.
+
+Marking an order as Sent changes its application status. It does not send an external email or communicate automatically with a supplier.
 
 ### 3.6 Stock Reporting
 
-The reporting functionality provides:
+Administrator-only stock reporting provides:
 
 - Total number of products.
 - Total inventory units.
@@ -128,6 +146,25 @@ The reporting functionality provides:
 - Purchase order counts.
 - Purchase order status summaries.
 - Product and transaction details.
+- Stock movement filtering in the interface.
+
+Inventory value is calculated using current product quantities and stored unit prices. It is not a calculation of realized revenue or accounting profit.
+
+### 3.7 Responsive User Interface
+
+The integrated interface provides:
+
+- Dashboard statistics.
+- Product management forms.
+- Stock delivery and sale forms.
+- Low-stock alerts.
+- Supplier and category management.
+- Purchase order management.
+- Stock reports.
+- Role-based navigation.
+- Horizontally scrollable tables on narrow screens.
+
+Desktop layouts and selected mobile layouts were manually verified using Chrome Developer Tools.
 
 ## 4. Technology Stack
 
@@ -139,25 +176,26 @@ The reporting functionality provides:
 | ORM | Flask-SQLAlchemy |
 | Authentication | Flask-Login |
 | Password hashing | Werkzeug |
-| Template engine | Jinja |
-| Frontend technology | HTML, CSS, JavaScript |
-| Planned frontend styling | Bootstrap |
+| Template engine | Jinja2 |
+| Frontend | HTML, CSS and JavaScript |
+| Frontend styling | Bootstrap 5 and custom CSS |
+| API communication | JavaScript Fetch API |
 | Testing framework | pytest |
-| Coverage analysis | pytest-cov, coverage.py |
+| Coverage analysis | pytest-cov and coverage.py |
 | Version control | Git |
 | Collaboration | GitHub |
+| Development environment | Visual Studio Code |
 
-The recorded development and testing environment
-uses Python 3.12.3 on Windows 10.
+The recorded development environment uses Python 3.12.3 on Windows 10.
 
-## 5. Backend Architecture
+## 5. Application Architecture
 
-The application follows a layered structure:
+The application follows a layered architecture:
 
-    Browser / API Client
+    Browser / User Interface
               |
               v
-    Flask Routes and HTML Templates
+    Flask Routes and Jinja2 Templates
               |
               v
     Authentication and Authorization
@@ -176,31 +214,29 @@ The application follows a layered structure:
 
 ### Presentation Layer
 
-Processes incoming HTTP requests, renders HTML
-templates and returns JSON responses.
+Processes incoming HTTP requests, renders HTML templates and returns JSON responses.
+
+The frontend communicates with the Flask API using same-origin JavaScript requests.
 
 ### Service Layer
 
-Implements business rules, input validation,
-inventory operations and purchase order logic.
+Implements business rules, input validation, stock operations, purchase order logic and reporting.
 
 ### Repository Layer
 
-Provides data retrieval and persistence operations.
+Provides database retrieval and persistence operations.
 
 ### Model Layer
 
-Defines database entities, relationships and
-database constraints.
+Defines database entities, relationships and database constraints.
 
 ### Transaction Management
 
-Coordinates database commits and rollbacks,
-including atomic purchase order reception.
+Coordinates database commits and rollbacks.
+
+Purchase order reception is performed atomically to prevent partially completed inventory updates.
 
 ## 6. Database Entities
-
-The database contains seven main entities:
 
 | Entity | Purpose |
 |--------|---------|
@@ -212,7 +248,12 @@ The database contains seven main entities:
 | PurchaseOrder | Supplier purchase orders |
 | PurchaseOrderItem | Products and quantities within orders |
 
-SQLite foreign key enforcement is enabled.
+SQLite foreign key enforcement is enabled by the application.
+
+Read-only integrity checks of both demonstration and frontend testing databases returned:
+
+    Integrity: [('ok',)]
+    Foreign key violations: []
 
 ## 7. Project Structure
 
@@ -224,7 +265,11 @@ SQLite foreign key enforcement is enabled.
     |   |-- routes/
     |   |-- services/
     |   |-- static/
+    |   |   |-- stocksense/
+    |   |       |-- app.js
+    |   |       |-- style.css
     |   |-- templates/
+    |   |   |-- ui_placeholder.html
     |   |-- auth.py
     |   |-- extensions.py
     |   |-- __init__.py
@@ -246,27 +291,27 @@ SQLite foreign key enforcement is enabled.
     |-- requirements.txt
     |-- requirements-dev.txt
     |-- run.py
+    |-- run_frontend_test.py
     |-- seed.py
     |-- README.md
     |-- .gitignore
 
-The instance directory is created locally for
-the SQLite database and is excluded from Git.
+The instance directory is created locally for SQLite databases and excluded from Git.
 
-The static directory is reserved for frontend
-assets and may initially be empty.
+The existing ui_placeholder.html filename is retained for compatibility with the established Flask UI routes. It now serves the integrated frontend.
 
 ## 8. Installation Instructions
 
 ### 8.1 Prerequisites
 
-Install the following software:
+Install:
 
 - Python 3.12
 - Git
 - A suitable code editor, such as Visual Studio Code
+- A modern web browser
 
-Verify Python and Git availability:
+Verify installation:
 
     python --version
 
@@ -278,10 +323,11 @@ Verify Python and Git availability:
 
     cd SWE307_Project
 
-For existing contributors, retrieve the latest
-main branch after preserving any local work:
+To access the integrated development version before it is merged into main:
 
-    git pull origin main
+    git switch frontend-integration
+
+Existing contributors should inspect and preserve local changes before retrieving remote updates.
 
 ### 8.3 Create a Virtual Environment
 
@@ -301,7 +347,7 @@ macOS or Linux:
 
     python -m pip install -r requirements.txt
 
-To install additional coverage testing tools:
+Install additional testing dependencies:
 
     python -m pip install -r requirements-dev.txt
 
@@ -309,26 +355,33 @@ Verify dependency compatibility:
 
     python -m pip check
 
+Expected result:
+
+    No broken requirements found.
+
 ### 8.6 Initialize the Demonstration Database
+
+For a fresh installation:
 
     python seed.py
 
-The seed script creates the initial demonstration
-accounts, categories, suppliers and inventory data.
+The seed script initializes demonstration accounts, categories, suppliers and inventory data.
 
-The SQLite database is stored locally under:
+The SQLite database is stored locally at:
 
     instance/stocksense.db
+
+Do not reinitialize an existing database containing information that must be preserved.
 
 ### 8.7 Start the Application
 
     python run.py
 
-The application is available at:
+Application address:
 
     http://127.0.0.1:5000
 
-Open the login page:
+Login page:
 
     http://127.0.0.1:5000/ui/login
 
@@ -336,7 +389,37 @@ Health-check endpoint:
 
     http://127.0.0.1:5000/health
 
-To stop the development server, press Ctrl+C.
+Press Ctrl+C to stop the development server.
+
+Internet access may be required to load Bootstrap resources delivered through the CDN.
+
+### 8.8 Isolated Frontend Testing Environment
+
+A separate Flask runner is available for manual frontend testing.
+
+Stop the application servers before copying the database.
+
+For a new testing database on Windows CMD:
+
+    copy /-Y instance\stocksense.db instance\stocksense_frontend_test.db
+
+Do not overwrite an existing testing database if its test evidence must be retained.
+
+Start the isolated testing server:
+
+    python run_frontend_test.py
+
+Testing login page:
+
+    http://127.0.0.1:5001/ui/login
+
+The testing environment uses:
+
+    instance/stocksense_frontend_test.db
+
+It also uses a separate session cookie name.
+
+Automated tests use isolated in-memory SQLite databases rather than either persistent demonstration database.
 
 ## 9. Demonstration Accounts
 
@@ -345,16 +428,16 @@ To stop the development server, press Ctrl+C.
 | Administrator | admin@stocksense.test | Admin123! |
 | Staff | staff@stocksense.test | Staff123! |
 
-These credentials are intended only for local
-academic demonstration and testing.
+These credentials are intended exclusively for local academic demonstration and testing.
 
-Do not use them in a production environment.
+Do not use demonstration credentials in production.
 
 ## 10. User Permissions
 
 | Operation | Admin | Staff |
 |-----------|-------|-------|
 | Login and logout | Yes | Yes |
+| View dashboard | Yes | Yes |
 | View products | Yes | Yes |
 | Search products | Yes | Yes |
 | Create products | Yes | No |
@@ -362,8 +445,10 @@ Do not use them in a production environment.
 | Delete products | Yes | No |
 | View categories | Yes | Yes |
 | Create categories | Yes | No |
+| Delete unused categories | Yes | No |
 | View suppliers | Yes | Yes |
 | Create suppliers | Yes | No |
+| Delete unused suppliers | Yes | No |
 | Record incoming stock | Yes | Yes |
 | Record outgoing stock | Yes | Yes |
 | View low-stock alerts | Yes | Yes |
@@ -372,8 +457,13 @@ Do not use them in a production environment.
 
 Backend authorization is authoritative.
 
-Hiding frontend elements does not replace
-server-side permission checks.
+Hiding frontend elements does not replace server-side permission checks.
+
+Unauthenticated requests to protected JSON APIs return HTTP 401.
+
+Unauthorized staff requests to administrator-only operations return HTTP 403.
+
+Unauthenticated visitors to protected HTML pages are redirected to the login page.
 
 ## 11. API Endpoints
 
@@ -388,8 +478,10 @@ server-side permission checks.
 | DELETE | /products/{id} | Admin |
 | GET | /categories | Admin, Staff |
 | POST | /categories | Admin |
+| DELETE | /categories/{id} | Admin |
 | GET | /suppliers | Admin, Staff |
 | POST | /suppliers | Admin |
+| DELETE | /suppliers/{id} | Admin |
 | POST | /stock/in | Admin, Staff |
 | POST | /stock/out | Admin, Staff |
 | GET | /alerts/low-stock | Admin, Staff |
@@ -399,199 +491,303 @@ server-side permission checks.
 | POST | /orders/{id}/receive | Admin |
 | GET | /reports/stock | Admin |
 
+Total: 21 domain JSON API endpoints.
+
+The root endpoint, health-check endpoint and static resource route are counted separately.
+
 Authentication uses session cookies.
 
-Detailed request and response examples are
-available in:
+Detailed request and response examples:
 
 [API Documentation](docs/api_examples.md)
 
 ## 12. HTML Page Routes
 
-| Page | Route |
-|------|-------|
-| Login | /ui/login |
-| Dashboard | /ui/dashboard |
-| Products | /ui/products |
-| Stock Management | /ui/stock |
-| Low-Stock Alerts | /ui/alerts |
-| Suppliers | /ui/suppliers |
-| Purchase Orders | /ui/orders |
-| New Purchase Order | /ui/orders/new |
-| Purchase Order Details | /ui/orders/{id} |
-| Stock Report | /ui/report |
+| Page | Route | Access |
+|------|-------|--------|
+| Login | /ui/login | Public |
+| Dashboard | /ui/dashboard | Admin, Staff |
+| Products | /ui/products | Admin, Staff |
+| Stock Management | /ui/stock | Admin, Staff |
+| Low-Stock Alerts | /ui/alerts | Admin, Staff |
+| Suppliers | /ui/suppliers | Admin, Staff |
+| Purchase Orders | /ui/orders | Admin |
+| New Purchase Order | /ui/orders/new | Admin |
+| Purchase Order Details | /ui/orders/{id} | Admin |
+| Stock Report | /ui/report | Admin |
 
-The current shared placeholder template supports
-authentication, logout, navigation and permission
-verification.
+All ten Flask UI routes are connected to the integrated frontend.
 
-The final frontend developer can integrate
-dedicated templates with the existing routes
-and JSON API endpoints.
+The interface uses Jinja2 templates, Bootstrap 5, custom CSS and JavaScript.
+
+Supplier and category management is read-only for staff users.
 
 ## 13. Automated Testing
+
+The automated suite includes:
+
+- Unit testing.
+- Service testing.
+- API integration testing.
+- Authentication testing.
+- Authorization testing.
+- Database transaction testing.
+- HTML route testing.
+- Negative and edge-case testing.
+- Category and supplier deletion testing.
+- Regression testing.
 
 Run the complete test suite:
 
     python -m pytest -v
 
-Run the suite with code coverage:
+Run with coverage and enforce 100% statement coverage:
 
-    python -m pytest --cov=app --cov-report=term-missing --cov-report=html:htmlcov -v
+    python -m pytest --cov=app --cov-report=term-missing --cov-report=html:htmlcov --cov-fail-under=100 -q
+
+Verified result:
+
+    TOTAL    1003    0    100%
+
+    Required test coverage of 100% reached.
+    Total coverage: 100.00%
+
+    217 passed in 65.26s
 
 Open the generated HTML coverage report on Windows:
 
     start htmlcov\index.html
 
-The recorded testing baseline is:
+### Testing Progression
 
-    190 passed
+| Development stage | Tests | Coverage |
+|-------------------|------:|---------:|
+| Initial backend testing | 134 | 93.09% |
+| Advanced backend testing | 190 | 99.15% |
+| Frontend integration and catalog deletion | 201 | 98.80% |
+| Additional edge-case testing | 213 | 99.80% |
+| Final verified regression | 217 | 100% |
 
-    Statement coverage: 99%
+The number of measured Python statements increased from 940 to 1003 during development.
 
-The exact statement coverage is 99.15%.
+Sixteen final edge-case tests were added in:
 
-Tests use isolated in-memory SQLite databases.
+    tests/test_final_edge_cases.py
 
-The automated tests do not require the local
-demonstration database to be modified.
+These tests verify defensive behavior including invalid session identifiers, invalid credentials, prohibited order transitions, simulated database integrity errors, missing users, empty purchase orders and service delegation.
 
-For detailed testing methodology, functional
-verification and known limitations, see:
+The reported coverage measures Python statements within the app package. It does not measure frontend JavaScript coverage or complete branch and path coverage.
+
+Detailed testing report:
 
 [Software Testing Report](docs/testing/TEST_REPORT.md)
 
-## 14. Demonstration Data
+## 14. Demonstration Data and Database Isolation
 
-The verified initial demonstration database
-contains:
+| Record Type | Original Database | Testing Database |
+|-------------|------------------:|-----------------:|
+| Users | 2 | 2 |
+| Categories | 3 | 3 |
+| Suppliers | 2 | 2 |
+| Products | 15 | 15 |
+| Stock movements | 0 | 6 |
+| Purchase orders | 0 | 2 |
+| Purchase order items | 0 | 3 |
 
-| Record Type | Quantity |
-|-------------|---------:|
-| Users | 2 |
-| Categories | 3 |
-| Suppliers | 2 |
+Both databases passed SQLite integrity checks with zero detected foreign key violations.
+
+### Verified Frontend Testing State
+
+| Metric | Result |
+|--------|-------:|
 | Products | 15 |
-| Low-stock products | 6 |
-| Stock movements | 0 |
-| Purchase orders | 0 |
+| Total inventory units | 234 |
+| Low-stock products | 5 |
+| Out-of-stock products | 1 |
+| Stock movements | 6 |
+| Incoming stock units | 60 |
+| Outgoing stock units | 45 |
+| Purchase orders | 2 |
+| Received orders | 1 |
+| Cancelled orders | 1 |
+| Draft orders | 0 |
+| Sent orders | 0 |
 
-These counts describe the initial demonstration
-state before inventory transactions.
+These results describe the recorded frontend testing database after manual inventory and purchase order scenarios.
+
+The original demonstration database retained its initial record counts.
+
+Both persistent databases are excluded from version control.
 
 ## 15. Project Documentation
 
+- [Application Documentation](app/README.md)
 - [API Documentation](docs/api_examples.md)
 - [Architecture Documentation](docs/architecture/README.md)
-- [Architecture Diagram](docs/architecture/01_architecture.drawio.png)
-- [Entity Relationship Diagram](docs/architecture/02_ER.drawio.png)
-- [Domain Class Diagram](docs/architecture/03_ClassDiagram_DomainClasses.drawio.png)
-- [Services and Repositories Diagram](docs/architecture/04_ClassDiagram_ServicesRepositories.drawio.png)
-- [Login Sequence Diagram](docs/architecture/05_Sequence_Login.drawio.png)
+- [Architecture Diagram](docs/architecture/01_architecture.png)
+- [Entity Relationship Diagram](docs/architecture/02_ER.png)
+- [Domain Class Diagram](docs/architecture/03_ClassDiagram_DomainClasses.png)
+- [Services and Repositories Diagram](docs/architecture/04_ClassDiagram_ServicesRepositories.png)
+- [Login Sequence Diagram](docs/architecture/05_Sequence_Login.png)
+- [Sale Sequence Diagram](docs/architecture/06_Sequence_Sale.png)
+- [Purchase Order Sequence Diagram](docs/architecture/07_Sequence_Order.png)
+- [Purchase Order State Machine](docs/architecture/08_StateMachine_Order.png)
+- [Stock Level State Machine](docs/architecture/09_StateMachine_StockLevel.png)
+- [Component Diagram](docs/architecture/10_Component.png)
+- [Deployment Diagram](docs/architecture/11_Deployment.png)
 - [API Design Table](docs/architecture/API_table.docx)
-- [Testing Report](docs/testing/TEST_REPORT.md)
+- [Testing Documentation](docs/testing/README.md)
+- [Software Testing Report](docs/testing/TEST_REPORT.md)
 - [Project Management](docs/pm/README.md)
 - [UI Documentation](docs/ui/README.md)
 - [AI Usage Log](docs/ai-usage/AI_USAGE_LOG.md)
 
-Architecture diagrams are maintained by the
-architecture team member and require coordination
-with the implemented application.
+Architecture diagrams and other team documents are maintained by their responsible contributors.
+
+The implemented system should be reviewed against the final approved architecture and requirements documents.
 
 ## 16. Development Workflow
 
-Before beginning new development, inspect the
-working tree:
+Before beginning development:
 
     git status
 
-Retrieve remote changes:
+Retrieve remote references:
 
     git fetch origin
 
-Review remote contributions before merging.
+Review contributions before integrating changes.
 
 After implementing a change:
 
-1. Execute the relevant tests.
-2. Execute regression tests when appropriate.
+1. Execute relevant tests.
+2. Execute regression tests.
 3. Review changed files.
-4. Stage the intended files.
-5. Create a descriptive commit.
-6. Check for remote changes.
-7. Push the verified contribution.
+4. Check for formatting problems.
+5. Stage only intended files.
+6. Create a descriptive commit.
+7. Check remote branch status.
+8. Push verified changes.
+
+The integrated development branch is:
+
+    frontend-integration
+
+Integration into main requires team review and approval.
 
 Avoid force-pushing shared branches.
 
-Generated databases, virtual environments,
-coverage reports and Python cache files are
-excluded from version control.
+### Integration Milestones
+
+| Milestone | Commit |
+|-----------|--------|
+| Frontend design and authentication | b3191a1 |
+| Dashboard and low-stock alerts | d108f44 |
+| Product management and isolated testing | 0f4a359 |
+| Stock in/out operations | c2888d6 |
+| Supplier and category management | a3cbd32 |
+| Purchase order management | 79f0809 |
+| Stock reporting | b2c567d |
+| Jinja2 and responsive Bootstrap integration | ec9e2ea |
+| Final edge-case tests and 100% coverage | 337f744 |
+
+Generated databases, virtual environments, coverage reports and Python cache files are excluded from version control.
 
 ## 17. Known Limitations
 
-The current implementation is intended for
-academic development and local demonstration.
+StockSense is intended for academic development and local demonstration.
 
-Remaining verification and development concerns:
+Remaining limitations and verification activities include:
 
-- Final frontend integration.
-- System-level acceptance testing.
+- Formal team acceptance testing.
 - Concurrent stock transactions.
 - Concurrent purchase order reception.
 - Production security hardening.
-- Persistent secret-key configuration.
-- CSRF protection and deployment configuration.
+- Persistent production secret-key configuration.
+- CSRF protection.
+- Deployment configuration.
 - Performance and load testing.
-- Cross-browser compatibility.
-- Review against the latest architecture diagrams.
+- Comprehensive cross-browser compatibility.
+- Physical mobile device testing.
+- Automated frontend JavaScript coverage.
+- Complete branch and path coverage.
+- Review against final approved architecture diagrams.
+- External supplier communication is not implemented.
 
-The recorded 100% automated test pass rate and
-99.15% statement coverage do not establish
-complete system correctness.
+The recorded 100% automated test pass rate and 100% Python statement coverage do not establish complete software correctness.
 
-Coverage measures Python statements within
-the app package, not frontend JavaScript,
-HTML templates or the complete repository.
+Some defensive test scenarios use controlled exception simulation and mocked repository responses.
+
+Coverage excludes JavaScript, HTML templates and files outside the measured app package.
 
 ## 18. Team Responsibilities
 
-Application development:
+### Backend Development and Testing
 
-- Parsa Khaleghirad: Backend development and testing.
-- Umut: Frontend development.
+Parsa Khaleghirad:
 
-Architecture, design diagrams and API design:
+- Database implementation.
+- Backend architecture implementation.
+- Models, repositories and business services.
+- Authentication and authorization.
+- JSON API development.
+- Transaction management.
+- Flask HTML route implementation.
+- Frontend adaptation and backend integration.
+- Automated software testing.
+- Regression and coverage verification.
+- Database integrity verification.
+- Technical documentation.
 
-- Parsa Payamehr.
+### Frontend Design
 
-Other team responsibilities are maintained in
-the corresponding project documentation and
-the final team contribution matrix.
+Umut:
+
+- Original frontend design.
+- User interface and user experience contributions.
+
+The original frontend design was adapted to communicate with the existing Flask backend while preserving the application architecture and role-based access controls.
+
+### Architecture and Design
+
+Parsa Payamehr:
+
+- Architecture diagrams.
+- Software design.
+- Technical architecture and API design documentation.
+
+Other team responsibilities are maintained in the corresponding project documentation and final contribution matrix.
 
 ## 19. Academic and AI Usage Transparency
 
-StockSense is developed as a university
-Software Systems Analysis and Design project.
+StockSense is developed as a university Software Systems Analysis and Design project.
 
-AI-assisted development activities are recorded
-in the shared AI usage log.
+AI-assisted activities include source code development, debugging, frontend adaptation, automated test preparation, coverage interpretation and documentation.
 
-Team members are responsible for reviewing,
-testing, understanding and explaining their
-individual contributions.
+These activities are recorded in:
+
+[AI Usage Log](docs/ai-usage/AI_USAGE_LOG.md)
+
+Team members are responsible for reviewing, executing, testing, understanding and explaining their individual contributions.
+
+Recorded test results were obtained through local execution in the development environment.
 
 ## 20. Conclusion
 
-StockSense provides an implemented backend
-foundation for small-business inventory and
-purchase order management.
+StockSense provides an integrated web-based solution for small-business inventory and purchase order management.
 
-The backend includes authentication,
-authorization, inventory operations, purchase
-order workflows, reporting, API documentation,
-HTML route infrastructure and extensive
-automated testing.
+The application includes authentication, role-based authorization, product management, supplier and category management, inventory transactions, low-stock alerts, purchase order workflows, stock reports and a responsive frontend.
 
-The application is ready for final frontend
-integration and subsequent system-level
-verification.
+The verified testing baseline consists of:
+
+- 217 passing automated tests.
+- Zero failed automated tests.
+- 100% Python statement coverage.
+- 1003 covered Python statements.
+- Zero missing statements.
+- Twenty-one domain JSON API endpoints.
+- Ten integrated Flask HTML page routes.
+- Seven relational database tables.
+- Zero detected SQLite foreign key violations.
+
+The implementation is available on the frontend-integration development branch for final documentation, acceptance review and team approval.
