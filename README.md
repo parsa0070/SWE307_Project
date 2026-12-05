@@ -1,5 +1,3 @@
-[StockSense_README_Final.md](https://github.com/user-attachments/files/35913044/StockSense_README_Final.md)
-
 # StockSense: Small Business Inventory and Order Tracking System
 
 Software Systems Analysis and Design Project
